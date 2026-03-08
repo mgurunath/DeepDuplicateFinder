@@ -1,0 +1,1904 @@
+<Window
+    x:Class="DeepDuplicateFinder.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DeepDuplicateFinder"
+    Title="DeepSearch — File Intelligence Engine"
+    Closed="Window_Closed">
+
+    <Grid RequestedTheme="Dark">
+        <Grid.Resources>
+            <!-- ===== DESIGN SYSTEM — Neo-Enterprise Command Center ===== -->
+
+            <!-- Surfaces -->
+            <SolidColorBrush x:Key="Shell"       Color="#06080F"/>
+            <SolidColorBrush x:Key="Surface"     Color="#0C1018"/>
+            <SolidColorBrush x:Key="SurfaceUp"   Color="#111725"/>
+            <SolidColorBrush x:Key="Card"        Color="#141B2D"/>
+            <SolidColorBrush x:Key="CardHover"   Color="#1A2340"/>
+            <SolidColorBrush x:Key="Divider"     Color="#1A2040"/>
+            <SolidColorBrush x:Key="BarTrack"    Color="#0E1320"/>
+
+            <!-- Accents -->
+            <SolidColorBrush x:Key="Teal"        Color="#00E5A0"/>
+            <SolidColorBrush x:Key="TealDim"     Color="#1A00E5A0"/>
+            <SolidColorBrush x:Key="Cyan"        Color="#00D4FF"/>
+            <SolidColorBrush x:Key="Purple"      Color="#7B61FF"/>
+            <SolidColorBrush x:Key="PurpleDim"   Color="#1A7B61FF"/>
+            <SolidColorBrush x:Key="Pink"        Color="#EA4D9B"/>
+            <SolidColorBrush x:Key="Orange"      Color="#FF8A00"/>
+            <SolidColorBrush x:Key="Red"         Color="#FF4757"/>
+            <SolidColorBrush x:Key="Gold"        Color="#FFD93D"/>
+
+            <!-- Gradients -->
+            <LinearGradientBrush x:Key="TealGrad" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#FF00E5A0" Offset="0"/>
+                <GradientStop Color="#FF00D4FF" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="ScoreGrad" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#FF00E5A0" Offset="0"/>
+                <GradientStop Color="#FF7B61FF" Offset="0.5"/>
+                <GradientStop Color="#FFEA4D9B" Offset="1"/>
+            </LinearGradientBrush>
+
+            <!-- Typography -->
+            <SolidColorBrush x:Key="T1" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="T2" Color="#A8B4D0"/>
+            <SolidColorBrush x:Key="T3" Color="#5E6B8A"/>
+            <SolidColorBrush x:Key="T4" Color="#3A4560"/>
+
+            <!-- Styles -->
+            <Style x:Key="NavBtn" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{StaticResource T2}"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="Padding" Value="14,11"/>
+                <Setter Property="CornerRadius" Value="10"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="0,1"/>
+                <Setter Property="BorderThickness" Value="0"/>
+            </Style>
+            <Style x:Key="ActionPill" TargetType="Button">
+                <Setter Property="Background" Value="{StaticResource Teal}"/>
+                <Setter Property="Foreground" Value="#06080F"/>
+                <Setter Property="Padding" Value="18,9"/>
+                <Setter Property="CornerRadius" Value="20"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Margin" Value="6,0,0,0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+            </Style>
+            <Style x:Key="ActionGhost" TargetType="Button" BasedOn="{StaticResource ActionPill}">
+                <Setter Property="Background" Value="{StaticResource TealDim}"/>
+                <Setter Property="Foreground" Value="{StaticResource Teal}"/>
+            </Style>
+            <Style x:Key="MicroBtn" TargetType="Button">
+                <Setter Property="Background" Value="#10FFFFFF"/>
+                <Setter Property="Foreground" Value="{StaticResource T2}"/>
+                <Setter Property="Padding" Value="10,5"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="0,0,6,0"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+            </Style>
+
+            <Style TargetType="ListViewItem">
+                <Setter Property="Background" Value="{StaticResource Card}"/>
+                <Setter Property="Margin" Value="0,3,0,3"/>
+                <Setter Property="Padding" Value="16,12"/>
+                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            </Style>
+
+            <!-- ===== LIGHTWEIGHT STYLING OVERRIDES ===== -->
+            <!-- Prevents WinUI VisualStateManager from overriding custom foreground on hover/press -->
+
+            <!-- Button states (fixes text disappearing after hover on dark bg) -->
+            <SolidColorBrush x:Key="ButtonForeground" Color="#A8B4D0"/>
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#8894AC"/>
+            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#3A4560"/>
+            <SolidColorBrush x:Key="ButtonBackground" Color="Transparent"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#1A2340"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#111725"/>
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent"/>
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent"/>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent"/>
+
+            <!-- ListViewItem states -->
+            <SolidColorBrush x:Key="ListViewItemForeground" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ListViewItemForegroundPointerOver" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ListViewItemForegroundPressed" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ListViewItemBackground" Color="#141B2D"/>
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#1A2340"/>
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#1A2340"/>
+            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#111725"/>
+
+            <!-- ComboBox states -->
+            <SolidColorBrush x:Key="ComboBoxForeground" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ComboBoxForegroundPointerOver" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ComboBoxForegroundPressed" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="#3A4560"/>
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#141B2D"/>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1A2340"/>
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#1A2040"/>
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#1A2040"/>
+
+            <!-- CheckBox states -->
+            <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="#A8B4D0"/>
+            <SolidColorBrush x:Key="CheckBoxForegroundUncheckedPointerOver" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="#A8B4D0"/>
+            <SolidColorBrush x:Key="CheckBoxForegroundCheckedPointerOver" Color="#F0F4FF"/>
+
+            <!-- Slider states -->
+            <SolidColorBrush x:Key="SliderTrackFill" Color="#0E1320"/>
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#00E5A0"/>
+            <SolidColorBrush x:Key="SliderThumbBackground" Color="#00E5A0"/>
+
+            <!-- TextBox / AutoSuggestBox states -->
+            <SolidColorBrush x:Key="TextBoxForeground" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="TextBoxForegroundPointerOver" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="TextBoxForegroundFocused" Color="#F0F4FF"/>
+            <SolidColorBrush x:Key="TextBoxBackground" Color="Transparent"/>
+            <SolidColorBrush x:Key="TextBoxBackgroundPointerOver" Color="Transparent"/>
+            <SolidColorBrush x:Key="TextBoxBackgroundFocused" Color="Transparent"/>
+            <SolidColorBrush x:Key="TextBoxPlaceholderForeground" Color="#5E6B8A"/>
+
+            <!-- ===== GLASSMORPHISM DESIGN TOKENS ===== -->
+            <AcrylicBrush x:Key="GlassCard"
+                TintColor="#141B2D" TintOpacity="0.65"
+                FallbackColor="#A0141B2D"/>
+            <SolidColorBrush x:Key="GlassCardBorder"  Color="#2A3555"/>
+            <SolidColorBrush x:Key="GlowCyan"         Color="#4000D4FF"/>
+            <SolidColorBrush x:Key="GlowTeal"         Color="#4000E5A0"/>
+            <SolidColorBrush x:Key="GlowPurple"       Color="#407B61FF"/>
+            <SolidColorBrush x:Key="SeverityCritical"  Color="#FF4444"/>
+            <SolidColorBrush x:Key="SeverityWarning"   Color="#FF8C00"/>
+            <SolidColorBrush x:Key="SeveritySuggestion" Color="#7B61FF"/>
+            <SolidColorBrush x:Key="SeverityInfo"      Color="#50E3C2"/>
+
+            <!-- Section Header Style -->
+            <Style x:Key="SectionLabel" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource T4}"/>
+                <Setter Property="FontSize" Value="9"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="CharacterSpacing" Value="200"/>
+                <Setter Property="Margin" Value="14,12,0,6"/>
+            </Style>
+
+            <!-- Glass Card Style -->
+            <Style x:Key="GlassCardPanel" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource GlassCard}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource GlassCardBorder}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="16"/>
+                <Setter Property="Padding" Value="20,16"/>
+            </Style>
+
+            <!-- Gain Badge Style -->
+            <Style x:Key="GainBadge" TargetType="Border">
+                <Setter Property="Background" Value="#1A00E5A0"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="Padding" Value="8,3"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+            </Style>
+
+            <!-- Settings Tab Button Style -->
+            <Style x:Key="TabBtn" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{StaticResource T3}"/>
+                <Setter Property="Padding" Value="16,8"/>
+                <Setter Property="CornerRadius" Value="8,8,0,0"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Margin" Value="0,0,2,0"/>
+            </Style>
+        </Grid.Resources>
+
+        <Grid Background="{StaticResource Shell}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="38"/>
+            </Grid.RowDefinitions>
+
+            <!-- ===== HEADER ===== -->
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1">
+                <Grid Margin="20,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                        <Image Source="ms-appx:///Assets/Logo.png" Width="34" Height="34"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="DEEP" Foreground="{StaticResource Cyan}"
+                                           FontSize="14" FontWeight="Bold" CharacterSpacing="80"/>
+                                <TextBlock Text="SEARCH" Foreground="{StaticResource T1}"
+                                           FontSize="14" FontWeight="Bold" CharacterSpacing="80"/>
+                            </StackPanel>
+                            <TextBlock Text="File Intelligence Engine" Foreground="{StaticResource T3}"
+                                       FontSize="9" CharacterSpacing="60" Margin="0,-2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Background="{StaticResource SurfaceUp}" CornerRadius="10"
+                            Margin="20,8" HorizontalAlignment="Stretch" BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource T3}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <AutoSuggestBox x:Name="SearchBox" Grid.Column="1"
+                                            PlaceholderText="Search files, AI query, or use: size:>10MB ext:.pdf type:image age:>30d"
+                                            QuerySubmitted="SearchBox_QuerySubmitted"
+                                            TextChanged="SearchBox_TextChanged"
+                                            SuggestionChosen="SearchBox_SuggestionChosen"
+                                            BorderThickness="0" Background="Transparent" FontSize="13" Margin="4,0,0,0"/>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="AddFolderBtn" Click="AddFolderBtn_Click" Style="{StaticResource ActionGhost}">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonForeground" Color="#00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#00CC8E"/>
+                                <SolidColorBrush x:Key="ButtonBackground" Color="#1A00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3300E5A0"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2600E5A0"/>
+                            </Button.Resources>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8F4;" FontSize="11" Foreground="{StaticResource Teal}"/>
+                                <TextBlock Text="Add Folder" Foreground="{StaticResource Teal}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="StartScanBtn" Click="StartScanBtn_Click" Style="{StaticResource ActionPill}">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonForeground" Color="#06080F"/>
+                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#06080F"/>
+                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#06080F"/>
+                                <SolidColorBrush x:Key="ButtonBackground" Color="#00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#00CC8E"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#00B37A"/>
+                            </Button.Resources>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE768;" FontSize="11" Foreground="#06080F"/>
+                                <TextBlock Text="Scan" Foreground="#06080F"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="CancelBtn" Click="CancelBtn_Click" Style="{StaticResource ActionGhost}" IsEnabled="False">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonForeground" Color="#00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#00CC8E"/>
+                                <SolidColorBrush x:Key="ButtonBackground" Color="#1A00E5A0"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3300E5A0"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2600E5A0"/>
+                            </Button.Resources>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="{StaticResource Teal}"/>
+                                <TextBlock Text="Stop" Foreground="{StaticResource Teal}"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ===== BODY ===== -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition x:Name="RightSidebarColumn" Width="320"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ===== SIDEBAR (Grouped Navigation) ===== -->
+                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Padding="10,14" Spacing="2">
+
+                            <!-- User Profile Card -->
+                            <Border Background="{StaticResource SurfaceUp}" CornerRadius="12" Padding="12,10" Margin="4,0,4,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="38" Height="38" CornerRadius="19" Background="#1A00D4FF" Margin="0,0,10,0">
+                                        <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="{StaticResource Cyan}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock x:Name="LevelLabel" Text="LEVEL 1" Foreground="{StaticResource Teal}"
+                                                       FontSize="10" FontWeight="Bold" CharacterSpacing="80"/>
+                                            <TextBlock x:Name="LevelTitle" Text="Explorer" Foreground="{StaticResource T2}"
+                                                       FontSize="10"/>
+                                        </StackPanel>
+                                        <ProgressBar x:Name="XpBar" Value="0" Maximum="100" Height="3"
+                                                     Background="{StaticResource BarTrack}" Foreground="{StaticResource Purple}" CornerRadius="2"/>
+                                        <Grid>
+                                            <TextBlock x:Name="XpText" Text="0 XP" Foreground="{StaticResource T3}" FontSize="8" FontWeight="Bold"/>
+                                            <TextBlock x:Name="XpNextText" Text="" Foreground="{StaticResource T4}" FontSize="8"
+                                                       HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Streak Badge -->
+                            <Border Background="{StaticResource SurfaceUp}" CornerRadius="10" Padding="10,6" Margin="4,0,4,4">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="🔥" FontSize="14" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="StreakText" Text="0 day streak" Foreground="{StaticResource T1}"
+                                                   FontSize="10" FontWeight="Bold"/>
+                                        <TextBlock x:Name="StreakBestText" Text="Best: 0" Foreground="{StaticResource T3}" FontSize="8"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="StreakFireText" Grid.Column="2" Text="" Foreground="{StaticResource Gold}"
+                                               FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+
+                            <Rectangle Height="1" Fill="{StaticResource Divider}" Margin="0,6"/>
+
+                            <!-- ═══ CORE ═══ -->
+                            <TextBlock Text="CORE" Style="{StaticResource SectionLabel}"/>
+                            <Button x:Name="NavSearchBtn" Click="NavSearchBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource Orange}"/>
+                                    <TextBlock Text="Search"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ViewDupesBtn" Click="ViewDupesBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="14" Foreground="{StaticResource Pink}"/>
+                                    <TextBlock Text="Scan Files"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Rectangle Height="1" Fill="{StaticResource Divider}" Margin="0,6"/>
+
+                            <!-- ═══ AI ═══ -->
+                            <TextBlock Text="AI" Style="{StaticResource SectionLabel}"/>
+                            <Button x:Name="NavAchievementsBtn" Click="NavAchievementsBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE735;" FontSize="14" Foreground="{StaticResource Gold}"/>
+                                    <TextBlock Text="Achievements"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavInsightsBtn" Click="NavInsightsBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE945;" FontSize="14" Foreground="{StaticResource Purple}"/>
+                                    <TextBlock Text="Data Insights"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Rectangle Height="1" Fill="{StaticResource Divider}" Margin="0,6"/>
+
+                            <!-- ═══ SYSTEM ═══ -->
+                            <TextBlock Text="SYSTEM" Style="{StaticResource SectionLabel}"/>
+                            <Button x:Name="NavScanBtn" Click="NavScanBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE9D5;" FontSize="14" Foreground="{StaticResource Cyan}"/>
+                                    <TextBlock Text="Scan Engine"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavSettingsBtn" Click="NavSettingsBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE713;" FontSize="14" Foreground="{StaticResource T3}"/>
+                                    <TextBlock Text="System Settings"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavHomeBtn" Click="NavHomeBtn_Click" Style="{StaticResource NavBtn}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE80F;" FontSize="14" Foreground="{StaticResource Teal}"/>
+                                    <TextBlock Text="Command Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Rectangle Height="1" Fill="{StaticResource Divider}" Margin="0,8"/>
+
+                            <!-- AI Engine Status -->
+                            <TextBlock Text="AI ENGINE" Foreground="{StaticResource T4}"
+                                       FontSize="9" FontWeight="Bold" CharacterSpacing="200" Margin="14,4,0,6"/>
+                            <Border Background="{StaticResource SurfaceUp}" CornerRadius="10" Padding="12,10" Margin="4,0">
+                                <StackPanel Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse x:Name="AiDot" Width="7" Height="7" Fill="Gray"/>
+                                        <TextBlock x:Name="AiModelText" Text="No LLM" Foreground="{StaticResource T1}"
+                                                   FontSize="11" FontWeight="Bold"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="AiModeText" Text="Offline" Foreground="{StaticResource T3}" FontSize="9"/>
+                                    <StackPanel x:Name="ModelSelectorPanel" Visibility="Collapsed" Spacing="4">
+                                        <TextBlock Text="MODEL" Foreground="{StaticResource T4}" FontSize="8"
+                                                   FontWeight="Bold" CharacterSpacing="200"/>
+                                        <ComboBox x:Name="ModelComboBox" SelectionChanged="ModelComboBox_SelectionChanged"
+                                                  HorizontalAlignment="Stretch" FontSize="10"
+                                                  Background="{StaticResource Card}" Foreground="{StaticResource T1}"
+                                                  BorderBrush="{StaticResource Divider}" CornerRadius="6"
+                                                  MinHeight="0" Padding="6,4"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="ModeSelectorPanel" Visibility="Collapsed" Spacing="4">
+                                        <TextBlock Text="MODE" Foreground="{StaticResource T4}" FontSize="8"
+                                                   FontWeight="Bold" CharacterSpacing="200"/>
+                                        <ComboBox x:Name="ModeComboBox" SelectionChanged="ModeComboBox_SelectionChanged"
+                                                  HorizontalAlignment="Stretch" FontSize="10"
+                                                  Background="{StaticResource Card}" Foreground="{StaticResource T1}"
+                                                  BorderBrush="{StaticResource Divider}" CornerRadius="6"
+                                                  MinHeight="0" Padding="6,4">
+                                            <ComboBoxItem Content="Local Only" Tag="LocalOnly"/>
+                                            <ComboBoxItem Content="Local Preferred" Tag="LocalPreferred"/>
+                                            <ComboBoxItem Content="Cloud Preferred" Tag="CloudPreferred"/>
+                                            <ComboBoxItem Content="Cloud Only" Tag="CloudOnly"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Hidden sidebar controls (keep for code-behind compatibility) -->
+                            <StackPanel Visibility="Collapsed">
+                                <CheckBox x:Name="DeepScanCheck" IsChecked="True"/>
+                                <CheckBox x:Name="SkipSmallCheck" IsChecked="True"/>
+                                <Slider x:Name="CpuCapSlider" Minimum="5" Maximum="95" Value="20"/>
+                                <TextBlock x:Name="CpuCapValue" Text="20%"/>
+                                <CheckBox x:Name="CourtesyModeCheck" IsChecked="True"
+                                          Checked="CourtesyModeCheck_Changed" Unchecked="CourtesyModeCheck_Changed"/>
+                                <TextBlock x:Name="CourtesyStatusText" Text=""/>
+                                <CheckBox x:Name="HiddenFilesCheck" IsChecked="False"
+                                          Checked="HiddenFilesCheck_Changed" Unchecked="HiddenFilesCheck_Changed"/>
+                                <Ellipse x:Name="PrivacyDot" Width="7" Height="7" Fill="Gray"/>
+                                <TextBlock x:Name="PrivacyStatusText" Text="Unlocked"/>
+                                <Button x:Name="PrivacyLockBtn" Click="PrivacyLockBtn_Click" Content="&#xE72E;"/>
+                                <ComboBox x:Name="ProfileComboBox" SelectionChanged="ProfileComboBox_SelectionChanged"/>
+                                <TextBlock x:Name="Mission1Text" Text="Loading..."/>
+                                <ProgressBar x:Name="Mission1Bar" Value="0" Maximum="100"/>
+                                <TextBlock x:Name="Mission2Text"/>
+                                <ProgressBar x:Name="Mission2Bar" Value="0" Maximum="100"/>
+                                <TextBlock x:Name="Mission3Text"/>
+                                <ProgressBar x:Name="Mission3Bar" Value="0" Maximum="100"/>
+                            </StackPanel>
+
+                            <Rectangle Height="1" Fill="{StaticResource Divider}" Margin="0,6"/>
+
+                            <!-- Folders (compact list) -->
+                            <TextBlock Text="WATCHED FOLDERS" Foreground="{StaticResource T4}"
+                                       FontSize="9" FontWeight="Bold" CharacterSpacing="200" Margin="14,4,0,6"/>
+                            <ItemsRepeater x:Name="FoldersList" ItemsSource="{x:Bind Folders}">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border Background="#08FFFFFF" CornerRadius="8" Padding="8,5" Margin="4,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon Glyph="&#xE8B7;" FontSize="9" Foreground="{StaticResource Teal}"
+                                                          VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <TextBlock Grid.Column="1" Text="{x:Bind}" Foreground="{StaticResource T2}"
+                                                           FontSize="9" TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind}"/>
+                                                <Button Grid.Column="2" Tag="{x:Bind}" Click="RemoveFolderBtn_Click"
+                                                        Background="Transparent" Padding="3,1" MinWidth="0" MinHeight="0"
+                                                        CornerRadius="4" BorderThickness="0">
+                                                    <FontIcon Glyph="&#xE711;" FontSize="8" Foreground="{StaticResource Red}"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- ===== MAIN CONTENT ===== -->
+                <Grid Grid.Column="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition x:Name="PreviewColumn" Width="0"/>
+                    </Grid.ColumnDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Padding="24,18" Spacing="16">
+
+                        <!-- ===== COMMAND CENTER: AI Waveform + Title ===== -->
+                        <Border x:Name="HeroSection" Style="{StaticResource GlassCardPanel}" Padding="24,18">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Score circle -->
+                                <Grid Width="80" Height="80">
+                                    <ProgressRing x:Name="ScoreRing" Width="80" Height="80" IsIndeterminate="False"
+                                                  Value="0" Maximum="100"
+                                                  Foreground="{StaticResource Teal}" Background="#10FFFFFF"/>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock x:Name="ScoreText" Text="--" Foreground="{StaticResource T1}"
+                                                   FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="/100" Foreground="{StaticResource T3}" FontSize="9"
+                                                   HorizontalAlignment="Center" Margin="0,-3,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Score details -->
+                                <StackPanel Grid.Column="1" Margin="20,0" VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="COMMAND CENTER: DEEPSEARCH CONTROL STUDIO" Foreground="{StaticResource T3}"
+                                               FontSize="9" FontWeight="Bold" CharacterSpacing="160"/>
+                                    <TextBlock x:Name="ScoreSummary" Foreground="{StaticResource T1}" FontSize="14"
+                                               Text="Analyzing your file system..." FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="ScoreSubtext" Foreground="{StaticResource T2}" FontSize="11"
+                                               Text="Start a scan to generate your intelligence report"/>
+                                </StackPanel>
+
+                                <!-- Waveform placeholder -->
+                                <Border Grid.Column="2" Background="#0800D4FF" CornerRadius="12" Padding="16,8" VerticalAlignment="Center">
+                                    <StackPanel HorizontalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="~ ~ ~ ~ ~ ~ ~" Foreground="{StaticResource Cyan}" FontSize="14" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" Opacity="0.6"/>
+                                        <TextBlock Text="AI WAVEFORM" Foreground="{StaticResource T4}" FontSize="8"
+                                                   FontWeight="Bold" CharacterSpacing="160" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- ===== 4 CONTROL GROUP CARDS (Glassmorphism) ===== -->
+                        <Grid x:Name="KpiSection">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Recoverable Space -->
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="16,14" Margin="0,0,6,0"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Recoverable Space" Foreground="{StaticResource T3}" FontSize="10" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="RecoverableText" Text="--" Foreground="{StaticResource T1}"
+                                               FontSize="22" FontWeight="Bold"/>
+                                    <ProgressBar x:Name="RecoverableBar" Value="0" Maximum="100" Height="3"
+                                                 Background="{StaticResource BarTrack}" Foreground="{StaticResource Teal}" CornerRadius="2"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0">
+                                        <Button Click="ViewDupesBtn_Click" Style="{StaticResource MicroBtn}" Padding="8,4"
+                                                Background="#1A00E5A0">
+                                            <TextBlock Text="Quick Reclaim" Foreground="{StaticResource Teal}" FontSize="10"/>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Duplicate Clusters -->
+                            <Border Grid.Column="1" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="16,14" Margin="6,0"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Duplicate Clusters" Foreground="{StaticResource T3}" FontSize="10" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="ClustersText" Text="0" Foreground="{StaticResource T1}"
+                                               FontSize="22" FontWeight="Bold"/>
+                                    <ProgressBar Value="0" Maximum="100" Height="3"
+                                                 Background="{StaticResource BarTrack}" Foreground="{StaticResource Pink}" CornerRadius="2"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0">
+                                        <Button Click="ViewDupesBtn_Click" Style="{StaticResource MicroBtn}" Padding="8,4"
+                                                Background="#1AEA4D9B">
+                                            <TextBlock Text="Review" Foreground="{StaticResource Pink}" FontSize="10"/>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Files Indexed -->
+                            <Border Grid.Column="2" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="16,14" Margin="6,0"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Files Indexed" Foreground="{StaticResource T3}" FontSize="10" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="FilesIndexedText" Text="0" Foreground="{StaticResource T1}"
+                                               FontSize="22" FontWeight="Bold"/>
+                                    <ProgressBar x:Name="IndexBar" Value="0" Maximum="100" Height="3"
+                                                 Background="{StaticResource BarTrack}" Foreground="{StaticResource Purple}" CornerRadius="2"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0">
+                                        <Button Click="AddFolderBtn_Click" Style="{StaticResource MicroBtn}" Padding="8,4"
+                                                Background="#1A7B61FF">
+                                            <TextBlock Text="Add Folder" Foreground="{StaticResource Purple}" FontSize="10"/>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- System Impact -->
+                            <Border Grid.Column="3" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="16,14" Margin="6,0,0,0"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="System Impact" Foreground="{StaticResource T3}" FontSize="10" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CpuUsageText" Text="0%" Foreground="{StaticResource T1}"
+                                               FontSize="22" FontWeight="Bold"/>
+                                    <ProgressBar x:Name="CpuBar" Value="0" Maximum="100" Height="3"
+                                                 Background="{StaticResource BarTrack}" Foreground="{StaticResource Orange}" CornerRadius="2"/>
+                                    <TextBlock Text="Courtesy Mode — Ideal Balance" Foreground="{StaticResource T4}" FontSize="9"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== AERO-DISCOVERY + SMART RECOMMENDATIONS ROW ===== -->
+                        <Grid x:Name="IntelSection">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Aero-Discovery (AI Recommendations) -->
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16" Margin="0,0,8,0"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE9D9;" FontSize="12" Foreground="{StaticResource Cyan}"/>
+                                        <TextBlock Text="AERO-DISCOVERY" Foreground="{StaticResource T3}"
+                                                   FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+
+                                    <!-- Hidden compatibility elements for scan intel -->
+                                    <TextBlock x:Name="HashedCountText" Visibility="Collapsed" Text="0"/>
+                                    <ProgressBar x:Name="HashedBar" Visibility="Collapsed" Value="0" Maximum="100"/>
+                                    <TextBlock x:Name="DirsCountText" Visibility="Collapsed" Text="0"/>
+                                    <ProgressBar x:Name="DirsBar" Visibility="Collapsed" Value="0" Maximum="100"/>
+                                    <TextBlock x:Name="ErrorsCountText" Visibility="Collapsed" Text="0"/>
+                                    <TextBlock x:Name="TypeChartPlaceholder" Visibility="Collapsed" Text="--"/>
+                                    <TextBlock x:Name="ScanUptimeText" Visibility="Collapsed" Text="--"/>
+                                    <TextBlock x:Name="ScanHashSpeedText" Visibility="Collapsed" Text="--"/>
+
+                                    <TextBlock x:Name="Recommendation1" Foreground="{StaticResource T2}" FontSize="12"
+                                               TextWrapping="Wrap" Text="Scan your file system to get AI-powered recommendations"/>
+                                    <TextBlock x:Name="Recommendation2" Foreground="{StaticResource T2}" FontSize="12"
+                                               TextWrapping="Wrap" Text=""/>
+                                    <TextBlock x:Name="Recommendation3" Foreground="{StaticResource T2}" FontSize="12"
+                                               TextWrapping="Wrap" Text=""/>
+                                    <Button x:Name="ReclaimBtn" Click="ViewDupesBtn_Click" Visibility="Collapsed"
+                                            Background="{StaticResource TealDim}" Foreground="{StaticResource Teal}"
+                                            CornerRadius="10" Padding="14,8" BorderThickness="0"
+                                            FontWeight="Bold" FontSize="12" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                        <Button.Resources>
+                                            <SolidColorBrush x:Key="ButtonForeground" Color="#00E5A0"/>
+                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#00E5A0"/>
+                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#00CC8E"/>
+                                            <SolidColorBrush x:Key="ButtonBackground" Color="#1A00E5A0"/>
+                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3300E5A0"/>
+                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2600E5A0"/>
+                                        </Button.Resources>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE74D;" FontSize="12" Foreground="{StaticResource Teal}"/>
+                                            <TextBlock x:Name="ReclaimBtnText" Text="Reclaim Storage Now" Foreground="{StaticResource Teal}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Smart Recommendations -->
+                            <Border Grid.Column="1" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16" Margin="8,0,0,0"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE945;" FontSize="12" Foreground="{StaticResource Gold}"/>
+                                        <TextBlock Text="SMART RECOMMENDATIONS" Foreground="{StaticResource T3}"
+                                                   FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                    <StackPanel x:Name="HomeSmartRecsPanel" Spacing="6">
+                                        <TextBlock Text="Complete a scan to see personalized recommendations" Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== SCAN ENGINE CONTROL STUDIO ===== -->
+                        <StackPanel x:Name="ScanEnginePanel" Visibility="Collapsed" Spacing="12">
+
+                            <!-- Row 1: Live Scan Status -->
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Border Width="28" Height="28" CornerRadius="8" Background="#1A00E5A0">
+                                                <FontIcon x:Name="ScanStatusIcon" Glyph="&#xE9D5;" FontSize="13" Foreground="{StaticResource Teal}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock x:Name="ScanStatusTitle" Text="Scan Engine — Idle" Foreground="{StaticResource T1}"
+                                                       FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="ScanStatusDetail" Text="No scan running. Click Start to begin indexing."
+                                                   Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                        <!-- Phase progress (visible during scan) -->
+                                        <StackPanel x:Name="ScanPhasePanel" Visibility="Collapsed" Spacing="4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="ScanPhaseText" Text="Pass 1: Cataloging" Foreground="{StaticResource Cyan}"
+                                                           FontSize="11" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="ScanPhasePct" Grid.Column="1" Text="0%" Foreground="{StaticResource Cyan}"
+                                                           FontSize="11" FontWeight="Bold"/>
+                                            </Grid>
+                                            <ProgressBar x:Name="ScanPhaseBar" Value="0" Maximum="100" Height="4"
+                                                         Background="{StaticResource BarTrack}" Foreground="{StaticResource Cyan}" CornerRadius="2"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                                <TextBlock x:Name="ScanSpeedText" Text="" Foreground="{StaticResource T3}" FontSize="10"/>
+                                                <TextBlock x:Name="ScanElapsedText" Text="" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <!-- Action Buttons -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                        <Button x:Name="ScanEngineStartBtn" Click="ScanEngineStartBtn_Click"
+                                                Background="#1A00E5A0" Foreground="{StaticResource Teal}"
+                                                CornerRadius="10" Padding="14,8" BorderThickness="0" FontWeight="Bold" FontSize="11">
+                                            <Button.Resources>
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="#00E5A0"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#00E5A0"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#00CC8E"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3300E5A0"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2600E5A0"/>
+                                            </Button.Resources>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE768;" FontSize="11" Foreground="{StaticResource Teal}"/>
+                                                <TextBlock Text="Start Scan" Foreground="{StaticResource Teal}"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="ScanEngineStopBtn" Click="ScanEngineStopBtn_Click" IsEnabled="False"
+                                                Background="#1AFF4D6A" Foreground="{StaticResource Red}"
+                                                CornerRadius="10" Padding="14,8" BorderThickness="0" FontWeight="Bold" FontSize="11">
+                                            <Button.Resources>
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="#FF4D6A"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FF4D6A"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E04060"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#33FF4D6A"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#26FF4D6A"/>
+                                            </Button.Resources>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="{StaticResource Red}"/>
+                                                <TextBlock Text="Stop" Foreground="{StaticResource Red}"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="ScanEnginePruneBtn" Click="ScanEnginePruneBtn_Click"
+                                                Background="#1AFF8A00" Foreground="{StaticResource Orange}"
+                                                CornerRadius="10" Padding="14,8" BorderThickness="0" FontWeight="Bold" FontSize="11"
+                                                ToolTipService.ToolTip="Remove index entries for files that no longer exist on disk">
+                                            <Button.Resources>
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="#FF8A00"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FF8A00"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E07A00"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#33FF8A00"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#26FF8A00"/>
+                                            </Button.Resources>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE72C;" FontSize="10" Foreground="{StaticResource Orange}"/>
+                                                <TextBlock Text="Prune" Foreground="{StaticResource Orange}"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Row 2: Index Overview KPIs (Glass Cards) -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{StaticResource GlassCard}" CornerRadius="14" Padding="14,12" Margin="0,0,4,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="INDEXED" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold"
+                                                   CharacterSpacing="160" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SeIndexedCount" Text="0" Foreground="{StaticResource Teal}"
+                                                   FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="files" Foreground="{StaticResource T3}" FontSize="9" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Background="{StaticResource GlassCard}" CornerRadius="14" Padding="14,12" Margin="4,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="TOTAL SIZE" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold"
+                                                   CharacterSpacing="160" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SeTotalSize" Text="0 B" Foreground="{StaticResource Cyan}"
+                                                   FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="on disk" Foreground="{StaticResource T3}" FontSize="9" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Background="{StaticResource GlassCard}" CornerRadius="14" Padding="14,12" Margin="4,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="HASHED" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold"
+                                                   CharacterSpacing="160" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SeHashedCount" Text="0" Foreground="{StaticResource Purple}"
+                                                   FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="SHA-256" Foreground="{StaticResource T3}" FontSize="9" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="3" Background="{StaticResource GlassCard}" CornerRadius="14" Padding="14,12" Margin="4,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="DUPE GROUPS" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold"
+                                                   CharacterSpacing="160" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SeDupeGroups" Text="0" Foreground="{StaticResource Pink}"
+                                                   FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="clusters" Foreground="{StaticResource T3}" FontSize="9" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="4" Background="{StaticResource GlassCard}" CornerRadius="14" Padding="14,12" Margin="4,0,0,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="SCANS" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold"
+                                                   CharacterSpacing="160" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SeScansCompleted" Text="0" Foreground="{StaticResource Gold}"
+                                                   FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="completed" Foreground="{StaticResource T3}" FontSize="9" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Row 3: File Types + Scan History -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- File Type Distribution -->
+                                <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16" Margin="0,0,6,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE9F9;" FontSize="12" Foreground="{StaticResource Cyan}"/>
+                                                <TextBlock Text="FILE TYPE DISTRIBUTION" Foreground="{StaticResource T3}"
+                                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                                                <Button x:Name="TypeSortCount" Tag="count" Click="TypeSort_Click"
+                                                        Padding="6,2" MinWidth="0" MinHeight="0" CornerRadius="4"
+                                                        BorderThickness="0" FontSize="9" FontWeight="SemiBold"
+                                                        Background="{StaticResource TealDim}" Foreground="{StaticResource Teal}"
+                                                        Content="Count"/>
+                                                <Button x:Name="TypeSortSize" Tag="size" Click="TypeSort_Click"
+                                                        Padding="6,2" MinWidth="0" MinHeight="0" CornerRadius="4"
+                                                        BorderThickness="0" FontSize="9" FontWeight="SemiBold"
+                                                        Background="#10FFFFFF" Foreground="{StaticResource T3}"
+                                                        Content="Size"/>
+                                                <Button x:Name="TypeSortDupes" Tag="dupes" Click="TypeSort_Click"
+                                                        Padding="6,2" MinWidth="0" MinHeight="0" CornerRadius="4"
+                                                        BorderThickness="0" FontSize="9" FontWeight="SemiBold"
+                                                        Background="#10FFFFFF" Foreground="{StaticResource T3}"
+                                                        Content="Dupes"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                        <StackPanel x:Name="SeFileTypeList" Spacing="6"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Scan History -->
+                                <Border Grid.Column="1" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16" Margin="6,0,0,0"
+                                        BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE81C;" FontSize="12" Foreground="{StaticResource Gold}"/>
+                                            <TextBlock Text="SCAN HISTORY" Foreground="{StaticResource T3}"
+                                                       FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                        </StackPanel>
+                                        <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                        <StackPanel x:Name="SeScanHistoryList" Spacing="4"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Row 4: Watched Folders -->
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE8B7;" FontSize="12" Foreground="{StaticResource Teal}"/>
+                                        <TextBlock Text="WATCHED FOLDERS" Foreground="{StaticResource T3}"
+                                                   FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                        <TextBlock x:Name="SeWatchedCount" Text="0 folders" Foreground="{StaticResource T4}" FontSize="10"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                    <StackPanel x:Name="SeWatchedFoldersList" Spacing="4"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Row 5: Auto-Tune Intelligence -->
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE9D9;" FontSize="12" Foreground="{StaticResource Purple}"/>
+                                        <TextBlock Text="AUTO-TUNE ENGINE" Foreground="{StaticResource T3}"
+                                                   FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Concurrency" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SeAutoTuneConcurrency" Text="--" Foreground="{StaticResource Teal}" FontSize="18" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="1"><TextBlock Text="Batch Size" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SeAutoTuneBatch" Text="--" Foreground="{StaticResource Cyan}" FontSize="18" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Text="Analyses" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SeAutoTuneCount" Text="--" Foreground="{StaticResource Purple}" FontSize="18" FontWeight="Bold"/></StackPanel>
+                                    </Grid>
+                                    <StackPanel x:Name="SeAutoTunePriority" Spacing="2"/>
+                                    <StackPanel x:Name="SeAutoTuneInsights" Spacing="2"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Row 6: System Performance Metrics -->
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE950;" FontSize="12" Foreground="{StaticResource Cyan}"/>
+                                        <TextBlock Text="SYSTEM PERFORMANCE" Foreground="{StaticResource T3}"
+                                                   FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+
+                                    <!-- KPI row: 4 metrics -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Service Uptime" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SePerfUptime" Text="--" Foreground="{StaticResource Teal}" FontSize="18" FontWeight="Bold"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="CPU Cores" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SePerfCores" Text="--" Foreground="{StaticResource Cyan}" FontSize="18" FontWeight="Bold"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Memory Used" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SePerfMemory" Text="--" Foreground="{StaticResource Purple}" FontSize="18" FontWeight="Bold"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3">
+                                            <TextBlock Text="Data Processed" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SePerfDataProcessed" Text="--" Foreground="{StaticResource Gold}" FontSize="18" FontWeight="Bold"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Detailed metrics -->
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Peak Throughput" Foreground="{StaticResource T2}" FontSize="12"/>
+                                        <TextBlock x:Name="SePerfThroughput" Grid.Column="1" Text="--" Foreground="{StaticResource Cyan}" FontSize="12" FontWeight="Bold"/>
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="DB Size" Foreground="{StaticResource T2}" FontSize="12"/>
+                                        <TextBlock x:Name="SePerfDbSize" Grid.Column="1" Text="--" Foreground="{StaticResource Orange}" FontSize="12" FontWeight="Bold"/>
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="GC Memory" Foreground="{StaticResource T2}" FontSize="12"/>
+                                        <TextBlock x:Name="SePerfGcMemory" Grid.Column="1" Text="--" Foreground="{StaticResource Purple}" FontSize="12" FontWeight="Bold"/>
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Thread Pool Threads" Foreground="{StaticResource T2}" FontSize="12"/>
+                                        <TextBlock x:Name="SePerfThreads" Grid.Column="1" Text="--" Foreground="{StaticResource Teal}" FontSize="12" FontWeight="Bold"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== CONTROL STUDIO: SETTINGS ===== -->
+                        <StackPanel x:Name="SettingsPanel" Visibility="Collapsed" Spacing="12">
+
+                            <!-- Settings Tab Bar -->
+                            <Border Background="{StaticResource SurfaceUp}" CornerRadius="12,12,0,0" Padding="4,4,4,0"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1,1,1,0">
+                                <StackPanel Orientation="Horizontal" Spacing="0">
+                                    <Button x:Name="SettTabGeneral" Tag="general" Click="SettingsTab_Click" Style="{StaticResource TabBtn}"
+                                            Background="{StaticResource GlassCard}" Foreground="{StaticResource Teal}">
+                                        <TextBlock Text="General" FontWeight="Bold"/>
+                                    </Button>
+                                    <Button x:Name="SettTabScanEngine" Tag="scan_engine" Click="SettingsTab_Click" Style="{StaticResource TabBtn}">
+                                        <TextBlock Text="Scan Engine"/>
+                                    </Button>
+                                    <Button x:Name="SettTabAiModels" Tag="ai_models" Click="SettingsTab_Click" Style="{StaticResource TabBtn}">
+                                        <TextBlock Text="AI &amp; Models"/>
+                                    </Button>
+                                    <Button x:Name="SettTabPrivacy" Tag="privacy" Click="SettingsTab_Click" Style="{StaticResource TabBtn}">
+                                        <TextBlock Text="Privacy"/>
+                                    </Button>
+                                    <Button x:Name="SettTabGamification" Tag="gamification" Click="SettingsTab_Click" Style="{StaticResource TabBtn}">
+                                        <TextBlock Text="Gamification"/>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Connection Status (read-only) — Tab: General -->
+                            <Border x:Name="SettCardConnection" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="36" Height="36" CornerRadius="10" Background="#1A00E5A0" Margin="0,0,14,0" VerticalAlignment="Center">
+                                        <FontIcon Glyph="&#xE839;" FontSize="15" Foreground="{StaticResource Teal}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Service Connection" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock x:Name="SettConnStatus" Text="Connected — http://127.0.0.1:5178"
+                                                   Foreground="{StaticResource T3}" FontSize="11"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center">
+                                        <Border.Background>
+                                            <SolidColorBrush x:Name="SettConnDot" Color="#00E5A0"/>
+                                        </Border.Background>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- Index Statistics (read-only) — Tab: General -->
+                            <Border x:Name="SettCardStats" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="28" Height="28" CornerRadius="8" Background="#1A00D4FF">
+                                            <FontIcon Glyph="&#xE9D9;" FontSize="12" Foreground="{StaticResource Cyan}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="Index Statistics" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Total Files" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettTotalFiles" Text="0" Foreground="{StaticResource T1}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="1"><TextBlock Text="Total Size" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettTotalSize" Text="0 B" Foreground="{StaticResource T1}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Text="Dupe Groups" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettDupeGroups" Text="0" Foreground="{StaticResource Pink}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="3"><TextBlock Text="Scan Runs" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettScanRuns" Text="0" Foreground="{StaticResource T1}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Scan Configuration (EDITABLE) — Tab: Scan Engine -->
+                            <Border x:Name="SettCardScanConfig" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="28" Height="28" CornerRadius="8" Background="#1A00E5A0">
+                                            <FontIcon Glyph="&#xE713;" FontSize="12" Foreground="{StaticResource Teal}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="Scan Configuration" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+
+                                    <!-- Deep Scan Toggle -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Deep Content Scan" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Enable content analysis, perceptual hashing, and near-duplicate detection" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettDeepScanToggle" Grid.Column="1" IsOn="True" Toggled="SettDeepScanToggle_Toggled" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- Skip Small Files -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Skip Small Files (&lt; 64 KB)" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Ignore tiny files like icons, configs, and cache entries" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettSkipSmallToggle" Grid.Column="1" IsOn="True" Toggled="SettSkipSmallToggle_Toggled" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- Hidden Files -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Include Hidden Files" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Scan files and folders marked as hidden by the OS" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettHiddenToggle" Grid.Column="1" IsOn="False" Toggled="SettHiddenToggle_Toggled" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- CPU Cap -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="CPU Cap" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Maximum CPU usage during scanning" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <Slider x:Name="SettCpuSlider" Minimum="5" Maximum="95" Value="20" Margin="0,4,0,0"
+                                                    ValueChanged="SettCpuSlider_ValueChanged"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="SettCpuValue" Grid.Column="1" Text="20%" Foreground="{StaticResource Teal}"
+                                                   FontSize="20" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    </Grid>
+
+                                    <!-- Courtesy Mode -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Courtesy Mode" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Automatically yield CPU when you're using the computer, gaming, or in fullscreen apps" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="SettCourtesyStatus" Text="" Foreground="{StaticResource Orange}" FontSize="10" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettCourtesyToggle" Grid.Column="1" IsOn="True" Toggled="SettCourtesyToggle_Toggled" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- Delete Mode -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Delete Mode" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="How duplicate files are removed when you clean them" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettDeleteModeCombo" Grid.Column="1" VerticalAlignment="Center" Width="150"
+                                                  SelectionChanged="SettDeleteModeCombo_Changed">
+                                            <ComboBoxItem Content="Recycle Bin" Tag="recycle"/>
+                                            <ComboBoxItem Content="Permanent" Tag="permanent"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- AI Intelligence (EDITABLE) — Tab: AI & Models -->
+                            <Border x:Name="SettCardAi" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="28" Height="28" CornerRadius="8" Background="#1AFFD93D">
+                                            <FontIcon Glyph="&#xE945;" FontSize="12" Foreground="{StaticResource Gold}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="AI Intelligence" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+
+                                    <!-- Intelligence Mode -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Intelligence Mode" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Choose where AI inference runs" Foreground="{StaticResource T3}" FontSize="10"/>
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettAiModeCombo" Grid.Column="1" VerticalAlignment="Center" Width="170"
+                                                  SelectionChanged="SettAiModeCombo_Changed">
+                                            <ComboBoxItem Content="Local Only" Tag="LocalOnly"/>
+                                            <ComboBoxItem Content="Local Preferred" Tag="LocalPreferred"/>
+                                            <ComboBoxItem Content="Cloud Only" Tag="CloudOnly"/>
+                                            <ComboBoxItem Content="Disabled" Tag="Disabled"/>
+                                        </ComboBox>
+                                    </Grid>
+
+                                    <!-- AI Status Info -->
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Tier" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiTier" Text="--" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/></StackPanel>
+                                        <StackPanel Grid.Column="1"><TextBlock Text="Active Model" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiModel" Text="--" Foreground="{StaticResource Teal}" FontSize="12" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Text="Local LLM" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiLocal" Text="--" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/></StackPanel>
+                                    </Grid>
+
+                                    <!-- Models list -->
+                                    <StackPanel x:Name="SettModelsList" Spacing="3" Margin="0,4,0,0"/>
+
+                                    <!-- AI Usage Stats -->
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}" Margin="0,6"/>
+                                    <TextBlock Text="MONTHLY USAGE" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold" CharacterSpacing="160"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="API Calls" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiCalls" Text="0" Foreground="{StaticResource Teal}" FontSize="14" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="1"><TextBlock Text="Tokens In" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiTokensIn" Text="0" Foreground="{StaticResource Cyan}" FontSize="14" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Text="Tokens Out" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiTokensOut" Text="0" Foreground="{StaticResource Purple}" FontSize="14" FontWeight="Bold"/></StackPanel>
+                                        <StackPanel Grid.Column="3"><TextBlock Text="Est. Cost" Foreground="{StaticResource T3}" FontSize="10"/>
+                                            <TextBlock x:Name="SettAiCost" Text="$0.00" Foreground="{StaticResource Gold}" FontSize="14" FontWeight="Bold"/></StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Privacy & Security (EDITABLE) — Tab: Privacy -->
+                            <Border x:Name="SettCardPrivacy" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="28" Height="28" CornerRadius="8" Background="#1AFF4757">
+                                            <FontIcon Glyph="&#xE72E;" FontSize="12" Foreground="{StaticResource Red}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="Privacy &amp; Security" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+
+                                    <!-- Stealth Mode -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Stealth Mode" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Hide scan results and file paths from casual observers" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettStealthToggle" Grid.Column="1" IsOn="False" Toggled="SettStealthToggle_Toggled" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- Auto-Lock -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Auto-Lock Timeout" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Automatically lock the app after inactivity (minutes)" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <NumberBox x:Name="SettAutoLockBox" Grid.Column="1" Value="15" Minimum="1" Maximum="120"
+                                                   SpinButtonPlacementMode="Compact" VerticalAlignment="Center"
+                                                   ValueChanged="SettAutoLockBox_Changed"/>
+                                    </Grid>
+
+                                    <!-- Set PIN -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Privacy PIN" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Set or change the PIN used to lock/unlock the app" Foreground="{StaticResource T3}" FontSize="10" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <Button x:Name="SettSetPinBtn" Grid.Column="1" Click="SettSetPinBtn_Click"
+                                                Background="#1AFF4757" CornerRadius="8" Padding="12,6" BorderThickness="0" VerticalAlignment="Center">
+                                            <Button.Resources>
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="#FF4757"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FF4757"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E03040"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#33FF4757"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#26FF4757"/>
+                                            </Button.Resources>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE8D7;" FontSize="11" Foreground="{StaticResource Red}"/>
+                                                <TextBlock Text="Set PIN" Foreground="{StaticResource Red}" FontSize="11" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Watched Folders (EDITABLE) — Tab: General -->
+                            <Border x:Name="SettCardFolders" Background="{StaticResource GlassCard}" CornerRadius="16" Padding="20,16"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <StackPanel Spacing="8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Border Width="28" Height="28" CornerRadius="8" Background="#1A00E5A0">
+                                                <FontIcon Glyph="&#xE8B7;" FontSize="12" Foreground="{StaticResource Teal}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Text="Watched Folders" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="SettFolderCount" Text="(0)" Foreground="{StaticResource T3}" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Click="SettAddFolder_Click"
+                                                Background="#1A00E5A0" CornerRadius="8" Padding="10,6" BorderThickness="0">
+                                            <Button.Resources>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3300E5A0"/>
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2600E5A0"/>
+                                            </Button.Resources>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE8F4;" FontSize="10" Foreground="{StaticResource Teal}"/>
+                                                <TextBlock Text="Add Folder" Foreground="{StaticResource Teal}" FontSize="11" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                    <StackPanel x:Name="SettFolderList" Spacing="4"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== ACHIEVEMENTS PANEL ===== -->
+                        <StackPanel x:Name="AchievementsPanel" Visibility="Collapsed" Spacing="12">
+                            <!-- Hero Banner -->
+                            <Border Style="{StaticResource GlassCardPanel}" Padding="24,20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE735;" FontSize="22" Foreground="{StaticResource Gold}"/>
+                                            <TextBlock x:Name="AchLevelTitle" Text="Level 1: Beginner" FontSize="20" FontWeight="Bold" Foreground="{StaticResource T1}"/>
+                                        </StackPanel>
+                                        <Grid Margin="0,4,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ProgressBar x:Name="AchXpBar" Value="0" Maximum="100" Height="6"
+                                                         Background="{StaticResource BarTrack}" Foreground="{StaticResource Gold}" CornerRadius="3"/>
+                                            <TextBlock x:Name="AchXpText" Grid.Column="1" Text="0 / 500 XP" FontSize="10" FontWeight="Bold"
+                                                       Foreground="{StaticResource Gold}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <TextBlock x:Name="AchTotalUnlocked" Text="0" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Purple}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="Unlocked" FontSize="9" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                                <TextBlock x:Name="AchTotalXp" Text="0" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Teal}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="Total XP" FontSize="9" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                                <TextBlock x:Name="AchStreak" Text="0" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Orange}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="Day Streak" FontSize="9" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                    <!-- Avatar/Level circle -->
+                                    <Border Grid.Column="1" Width="80" Height="80" CornerRadius="40"
+                                            Background="{StaticResource PurpleDim}" BorderBrush="{StaticResource Purple}" BorderThickness="2"
+                                            VerticalAlignment="Center" Margin="20,0,0,0">
+                                        <TextBlock x:Name="AchLevelNumber" Text="1" FontSize="28" FontWeight="Bold"
+                                                   Foreground="{StaticResource Purple}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- Hall of Prestige - Achievement Badges -->
+                            <TextBlock Text="HALL OF PRESTIGE" Style="{StaticResource SectionLabel}" Margin="4,4,0,4"/>
+                            <StackPanel x:Name="AchBadgeGrid" Spacing="8">
+                                <TextBlock Text="Complete scans to unlock achievements" Foreground="{StaticResource T3}" FontSize="11"/>
+                            </StackPanel>
+
+                            <!-- Recent XP Activity -->
+                            <TextBlock Text="RECENT XP ACTIVITY" Style="{StaticResource SectionLabel}" Margin="4,8,0,4"/>
+                            <StackPanel x:Name="AchXpFeed" Spacing="4">
+                                <TextBlock Text="No activity yet" Foreground="{StaticResource T3}" FontSize="11"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ===== AI INSIGHTS PANEL ===== -->
+                        <StackPanel x:Name="InsightsPanel" Visibility="Collapsed" Spacing="12">
+                            <!-- Header with health gauge and filter buttons -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <!-- Health Gauge Circle -->
+                                <Border Background="{StaticResource PurpleDim}" Width="80" Height="80" CornerRadius="40"
+                                        BorderBrush="{StaticResource Purple}" BorderThickness="3" Margin="0,0,16,0">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock x:Name="InsHealthPct" Text="--%" FontSize="20" FontWeight="Bold"
+                                                   Foreground="{StaticResource Purple}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Health" FontSize="8" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="AI Intelligence Insights" FontSize="18" FontWeight="Bold" Foreground="{StaticResource T1}"/>
+                                    <TextBlock x:Name="InsHealthSubtext" Text="Run a scan to calculate health" FontSize="11" Foreground="{StaticResource T3}"/>
+                                </StackPanel>
+                                <Button x:Name="RefreshInsightsBtn" Click="RefreshInsightsBtn_Click" Grid.Column="2"
+                                        Style="{StaticResource MicroBtn}" Padding="10,6" VerticalAlignment="Top">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE72C;" FontSize="12" Foreground="{StaticResource Teal}"/>
+                                        <TextBlock Text="Refresh" Foreground="{StaticResource Teal}" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <!-- Severity Filter Buttons -->
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="InsFilterAll" Tag="all" Click="InsightFilter_Click" Style="{StaticResource MicroBtn}"
+                                        Background="{StaticResource PurpleDim}">
+                                    <TextBlock Text="All" Foreground="{StaticResource Purple}" FontWeight="Bold" FontSize="11"/>
+                                </Button>
+                                <Button x:Name="InsFilterCritical" Tag="critical" Click="InsightFilter_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource SeverityCritical}"/>
+                                        <TextBlock Text="Critical" Foreground="{StaticResource T2}" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="InsFilterWarning" Tag="warning" Click="InsightFilter_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource SeverityWarning}"/>
+                                        <TextBlock Text="Warnings" Foreground="{StaticResource T2}" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="InsFilterSuggestion" Tag="suggestion" Click="InsightFilter_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource SeveritySuggestion}"/>
+                                        <TextBlock Text="Suggestions" Foreground="{StaticResource T2}" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="InsFilterInfo" Tag="info" Click="InsightFilter_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource SeverityInfo}"/>
+                                        <TextBlock Text="Info" Foreground="{StaticResource T2}" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Loading state -->
+                            <Border x:Name="InsightsLoading" Visibility="Collapsed" Background="{StaticResource GlassCard}"
+                                    CornerRadius="16" Padding="24" HorizontalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                                    <ProgressRing IsActive="True" Width="24" Height="24"/>
+                                    <TextBlock Text="Analyzing your file intelligence..." Foreground="{StaticResource T2}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- KPI Summary Row -->
+                            <Grid x:Name="InsightsKpiRow" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource GlassCardPanel}" Padding="14,10" Margin="0,0,4,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock x:Name="InsKpiTotal" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Purple}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Total Insights" FontSize="10" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource GlassCardPanel}" Padding="14,10" Margin="2,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock x:Name="InsKpiReclaimable" Text="0 B" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Teal}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Reclaimable" FontSize="10" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource GlassCardPanel}" Padding="14,10" Margin="2,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock x:Name="InsKpiWarnings" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Orange}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Warnings" FontSize="10" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="3" Style="{StaticResource GlassCardPanel}" Padding="14,10" Margin="4,0,0,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock x:Name="InsKpiQuickWins" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Cyan}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Quick Wins" FontSize="10" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Insight Cards Container -->
+                            <StackPanel x:Name="InsightsCardContainer" Spacing="10"/>
+                        </StackPanel>
+
+                        <!-- ===== FILTER / SORT BAR (for Dupes & Search views) ===== -->
+                        <Border x:Name="FilterBar" Visibility="Collapsed" Background="{StaticResource Card}" CornerRadius="10" Padding="12,8"
+                                BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <Button Tag="all" Click="FilterChip_Click" Style="{StaticResource MicroBtn}">
+                                        <TextBlock Text="All" Foreground="{StaticResource Teal}" FontWeight="Bold"/>
+                                    </Button>
+                                    <Button Tag="image" Click="FilterChip_Click" Style="{StaticResource MicroBtn}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xEB9F;" FontSize="10" Foreground="{StaticResource T2}"/>
+                                            <TextBlock Text="Images" Foreground="{StaticResource T2}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Tag="video" Click="FilterChip_Click" Style="{StaticResource MicroBtn}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xE714;" FontSize="10" Foreground="{StaticResource T2}"/>
+                                            <TextBlock Text="Videos" Foreground="{StaticResource T2}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Tag="audio" Click="FilterChip_Click" Style="{StaticResource MicroBtn}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xE8D6;" FontSize="10" Foreground="{StaticResource T2}"/>
+                                            <TextBlock Text="Audio" Foreground="{StaticResource T2}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Tag="document" Click="FilterChip_Click" Style="{StaticResource MicroBtn}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xE8A5;" FontSize="10" Foreground="{StaticResource T2}"/>
+                                            <TextBlock Text="Docs" Foreground="{StaticResource T2}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Tag="archive" Click="FilterChip_Click" Style="{StaticResource MicroBtn}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xE8B7;" FontSize="10" Foreground="{StaticResource T2}"/>
+                                            <TextBlock Text="Archives" Foreground="{StaticResource T2}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <ComboBox x:Name="SortCombo" SelectionChanged="SortCombo_Changed"
+                                              FontSize="11" Background="{StaticResource SurfaceUp}" Foreground="{StaticResource T1}"
+                                              BorderBrush="{StaticResource Divider}" CornerRadius="6"
+                                              MinHeight="0" Padding="8,4" MinWidth="140">
+                                        <ComboBoxItem Content="Most Copies" Tag="count" IsSelected="True"/>
+                                        <ComboBoxItem Content="Largest Files" Tag="size"/>
+                                        <ComboBoxItem Content="Most Wasted Space" Tag="wasted"/>
+                                        <ComboBoxItem Content="By Name" Tag="name"/>
+                                        <ComboBoxItem Content="By Folder" Tag="folder"/>
+                                        <ComboBoxItem Content="By Type" Tag="type"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Dupes Sub-Tabs: Exact | Near-Matches | Folder Dupes -->
+                        <Border x:Name="DupeSubTabs" Visibility="Collapsed" Background="{StaticResource Card}" CornerRadius="10" Padding="8,6"
+                                BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button x:Name="DupeTabExact" Tag="exact" Click="DupeTab_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon Glyph="&#xE8C8;" FontSize="12" Foreground="{StaticResource Teal}"/>
+                                        <TextBlock Text="Exact Duplicates" Foreground="{StaticResource Teal}" FontWeight="Bold"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="DupeTabNear" Tag="near" Click="DupeTab_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon Glyph="&#xE71B;" FontSize="12" Foreground="{StaticResource T2}"/>
+                                        <TextBlock Text="Near Matches" Foreground="{StaticResource T2}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="DupeTabFolder" Tag="folder" Click="DupeTab_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon Glyph="&#xE8B7;" FontSize="12" Foreground="{StaticResource T2}"/>
+                                        <TextBlock Text="Folder Duplicates" Foreground="{StaticResource T2}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="DupeTabVideo" Tag="video" Click="DupeTab_Click" Style="{StaticResource MicroBtn}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon Glyph="&#xE714;" FontSize="12" Foreground="{StaticResource T2}"/>
+                                        <TextBlock Text="Video Overlaps" Foreground="{StaticResource T2}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Border Width="1" Background="{StaticResource Divider}" Margin="6,2"/>
+                                <Button x:Name="DupePruneBtn" Click="DupePruneBtn_Click" Style="{StaticResource MicroBtn}"
+                                        ToolTipService.ToolTip="Remove entries for files that no longer exist on disk">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon Glyph="&#xE72C;" FontSize="12" Foreground="{StaticResource Orange}"/>
+                                        <TextBlock x:Name="DupePruneBtnText" Text="Refresh" Foreground="{StaticResource Orange}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Dupes Summary Header -->
+                        <Border x:Name="DupesSummary" Visibility="Collapsed" Background="{StaticResource SurfaceUp}" CornerRadius="10" Padding="16,12"
+                                BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="DupesSummaryText" Text="Loading..." Foreground="{StaticResource T1}" FontSize="14" FontWeight="Bold"/>
+                                    <TextBlock x:Name="DupesSummarySubtext" Text="" Foreground="{StaticResource T3}" FontSize="11"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button Click="SelectAllDupesBtn_Click" Style="{StaticResource MicroBtn}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xE74D;" FontSize="10" Foreground="{StaticResource Teal}"/>
+                                            <TextBlock Text="Clean All Safe" Foreground="{StaticResource Teal}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- ===== RESULTS ===== -->
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="ResultsHeaderText" Text="Findings" Foreground="{StaticResource T1}"
+                                       FontSize="13" FontWeight="Bold" Margin="4,0,0,0"/>
+                            <Border Background="{StaticResource GlassCard}" CornerRadius="16" Padding="8" MinHeight="160"
+                                    BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                                <ListView x:Name="ResultsList" SelectionMode="None">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="local:FileResult">
+                                            <Grid Padding="2" ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="34" Height="34" CornerRadius="9"
+                                                        Background="#08FFFFFF" VerticalAlignment="Top" Margin="0,2,0,0">
+                                                    <FontIcon Glyph="{x:Bind IconGlyph}" FontSize="14"
+                                                              Foreground="{StaticResource Teal}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                    <Grid>
+                                                        <TextBlock Text="{x:Bind DisplayName}" Foreground="{StaticResource T1}"
+                                                                   FontWeight="SemiBold" FontSize="13"/>
+                                                        <Border HorizontalAlignment="Right" Background="#0CFFFFFF"
+                                                                CornerRadius="6" Padding="8,2"
+                                                                Visibility="{x:Bind FileSizeVisibility}">
+                                                            <TextBlock Text="{x:Bind FileSize}" Foreground="{StaticResource T3}"
+                                                                       FontSize="10" FontWeight="Bold"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Text="{x:Bind Details}" Foreground="{StaticResource T2}"
+                                                               FontSize="11" TextWrapping="Wrap" MaxLines="3"
+                                                               TextTrimming="CharacterEllipsis" LineHeight="17"/>
+                                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,3,0,0">
+                                                        <Button Tag="{x:Bind FilePath}" Click="OpenLocationBtn_Click"
+                                                                Style="{StaticResource MicroBtn}" Visibility="{x:Bind FilePathVisibility}">
+                                                            <TextBlock Text="Open" Foreground="{StaticResource T2}"/>
+                                                        </Button>
+                                                        <Button Tag="{x:Bind FilePath}" Click="CopyPathBtn_Click"
+                                                                Style="{StaticResource MicroBtn}" Visibility="{x:Bind FilePathVisibility}">
+                                                            <TextBlock Text="Copy" Foreground="{StaticResource T2}"/>
+                                                        </Button>
+                                                        <Button Tag="{x:Bind FilePath}" Click="DeleteFileBtn_Click"
+                                                                Style="{StaticResource MicroBtn}"
+                                                                Visibility="{x:Bind FilePathVisibility}">
+                                                            <TextBlock Text="Delete" Foreground="{StaticResource Red}"/>
+                                                        </Button>
+                                                        <Button Tag="{x:Bind Sha256}" Click="ExplainAiBtn_Click"
+                                                                Style="{StaticResource MicroBtn}"
+                                                                Visibility="{x:Bind Sha256Visibility}">
+                                                            <TextBlock Text="AI Explain" Foreground="{StaticResource Teal}"/>
+                                                        </Button>
+                                                        <Button Click="DeleteDupesBtn_Click"
+                                                                Style="{StaticResource MicroBtn}"
+                                                                Visibility="{x:Bind DupePathsVisibility}">
+                                                            <TextBlock Text="Delete Dupes" Foreground="{StaticResource Red}"/>
+                                                        </Button>
+                                                        <Button Tag="{x:Bind FilePath}" Click="PreviewBtn_Click"
+                                                                Style="{StaticResource MicroBtn}"
+                                                                Visibility="{x:Bind FilePathVisibility}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                                <FontIcon Glyph="&#xE8FF;" FontSize="9" Foreground="{StaticResource Cyan}"/>
+                                                                <TextBlock Text="Preview" Foreground="{StaticResource Cyan}"/>
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </Border>
+                        </StackPanel>
+                        <!-- ===== PAGINATION ===== -->
+                        <StackPanel x:Name="PaginationBar" Orientation="Horizontal" Spacing="8"
+                                    HorizontalAlignment="Center" Visibility="Collapsed" Margin="0,4,0,0">
+                            <Button x:Name="PrevPageBtn" Click="PrevPage_Click" Style="{StaticResource MicroBtn}" IsEnabled="False">
+                                <TextBlock Text="&#xE76B; Previous" Foreground="{StaticResource T2}"/>
+                            </Button>
+                            <TextBlock x:Name="PageInfoText" Text="Page 1" Foreground="{StaticResource T3}"
+                                       FontSize="11" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Button x:Name="NextPageBtn" Click="NextPage_Click" Style="{StaticResource MicroBtn}">
+                                <TextBlock Text="Next &#xE76C;" Foreground="{StaticResource T2}"/>
+                            </Button>
+                        </StackPanel>
+
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== PREVIEW PANEL ===== -->
+                <Border x:Name="PreviewPanel" Grid.Column="1" Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Divider}" BorderThickness="1,0,0,0"
+                        Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <!-- Preview header -->
+                        <Grid Margin="14,10" Height="30">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xE8FF;" FontSize="12" Foreground="{StaticResource Cyan}"/>
+                                <TextBlock x:Name="PreviewTitle" Text="Preview" Foreground="{StaticResource T1}" FontSize="13" FontWeight="Bold"/>
+                            </StackPanel>
+                            <Button HorizontalAlignment="Right" Click="ClosePreviewBtn_Click"
+                                    Background="Transparent" Padding="6,4" MinWidth="0" MinHeight="0"
+                                    BorderThickness="0" CornerRadius="6">
+                                <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="{StaticResource T3}"/>
+                            </Button>
+                        </Grid>
+                        <!-- Preview content area -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PreviewContent" Padding="14,0,14,14" Spacing="8"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </ScrollViewer>
+                        <!-- Preview footer: file info -->
+                        <Border Grid.Row="2" Background="{StaticResource SurfaceUp}" Padding="14,10"
+                                BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0">
+                            <StackPanel Spacing="3">
+                                <TextBlock x:Name="PreviewFileName" Foreground="{StaticResource T1}" FontSize="12" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="PreviewFileInfo" Foreground="{StaticResource T3}" FontSize="10"/>
+                                <TextBlock x:Name="PreviewFilePath" Foreground="{StaticResource T4}" FontSize="9"
+                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                           IsTextSelectionEnabled="True"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+                </Grid>
+
+                <!-- ===== RIGHT SIDEBAR PANEL ===== -->
+                <Border Grid.Column="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Divider}" BorderThickness="1,0,0,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Padding="16,14" Spacing="10">
+
+                            <!-- Right Panel: Home — AI Insights Matrix -->
+                            <StackPanel x:Name="RightPanelHome" Visibility="Visible" Spacing="10">
+                                <TextBlock Text="AI INSIGHTS MATRIX" Foreground="{StaticResource T3}"
+                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <StackPanel x:Name="RightHomeInsightsList" Spacing="6">
+                                    <TextBlock Text="Run a scan to generate AI insights" Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Right Panel: Scan — Scan History & Performance -->
+                            <StackPanel x:Name="RightPanelScan" Visibility="Collapsed" Spacing="10">
+                                <TextBlock Text="SCAN HISTORY &amp; PERFORMANCE" Foreground="{StaticResource T3}"
+                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <StackPanel x:Name="RightScanHistoryList" Spacing="6">
+                                    <TextBlock Text="No scan history yet" Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{StaticResource SurfaceUp}" CornerRadius="10" Padding="10,8" Margin="0,0,3,0">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock x:Name="RightScanTotalReclaimed" Text="0 B" FontSize="16" FontWeight="Bold"
+                                                       Foreground="{StaticResource Teal}" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Reclaimed" FontSize="9" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Background="{StaticResource SurfaceUp}" CornerRadius="10" Padding="10,8" Margin="3,0,0,0">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock x:Name="RightScanIndexSize" Text="0 B" FontSize="16" FontWeight="Bold"
+                                                       Foreground="{StaticResource Cyan}" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Index Size" FontSize="9" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Right Panel: Settings — Model Info -->
+                            <StackPanel x:Name="RightPanelSettings" Visibility="Collapsed" Spacing="10">
+                                <TextBlock Text="MODEL INFORMATION" Foreground="{StaticResource T3}"
+                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <TextBlock x:Name="RightSettingsModelDesc" Text="No model active" Foreground="{StaticResource T2}"
+                                           FontSize="11" TextWrapping="Wrap"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <TextBlock Text="AI VERBOSITY" Foreground="{StaticResource T4}" FontSize="9" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="RightVerbositySlider" Minimum="0" Maximum="2" Value="1" StepFrequency="1"
+                                            TickFrequency="1" TickPlacement="BottomRight"/>
+                                    <TextBlock x:Name="RightVerbosityLabel" Grid.Column="1" Text="Standard" Foreground="{StaticResource Teal}"
+                                               FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="0">
+                                    <TextBlock Text="Minimalist" Foreground="{StaticResource T4}" FontSize="8" Width="80"/>
+                                    <TextBlock Text="Standard" Foreground="{StaticResource T4}" FontSize="8" Width="80" TextAlignment="Center"/>
+                                    <TextBlock Text="Deep" Foreground="{StaticResource T4}" FontSize="8" TextAlignment="Right"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Right Panel: Achievements — Daily Missions -->
+                            <StackPanel x:Name="RightPanelAchievements" Visibility="Collapsed" Spacing="10">
+                                <TextBlock Text="DAILY MISSIONS" Foreground="{StaticResource T3}"
+                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <StackPanel x:Name="RightMissionsList" Spacing="6">
+                                    <TextBlock Text="Loading missions..." Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Right Panel: Insights — Health Summary -->
+                            <StackPanel x:Name="RightPanelInsights" Visibility="Collapsed" Spacing="10">
+                                <TextBlock Text="SYSTEM HEALTH" Foreground="{StaticResource T3}"
+                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <Border Background="{StaticResource SurfaceUp}" CornerRadius="12" Padding="16" HorizontalAlignment="Center">
+                                    <StackPanel HorizontalAlignment="Center" Spacing="4">
+                                        <TextBlock x:Name="RightInsightsHealthPct" Text="--%" FontSize="36" FontWeight="Bold"
+                                                   Foreground="{StaticResource Teal}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Health Score" FontSize="11" Foreground="{StaticResource T3}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel x:Name="RightInsightsSummary" Spacing="4">
+                                    <TextBlock Text="Run a scan to calculate health score" Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Right Panel: Dupes (shown for duplicates view) -->
+                            <StackPanel x:Name="RightPanelDupes" Visibility="Collapsed" Spacing="10">
+                                <TextBlock Text="DUPLICATE SUMMARY" Foreground="{StaticResource T3}"
+                                           FontSize="10" FontWeight="Bold" CharacterSpacing="160"/>
+                                <Rectangle Height="1" Fill="{StaticResource Divider}"/>
+                                <StackPanel x:Name="RightDupesSummaryPanel" Spacing="6">
+                                    <TextBlock Text="Loading duplicates..." Foreground="{StaticResource T3}" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- ===== STATUS BAR ===== -->
+            <Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0">
+                <Grid Margin="16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                        <ProgressBar x:Name="Progress" Width="180" Height="3" Value="0" Maximum="100"
+                                     Background="{StaticResource BarTrack}" Foreground="{StaticResource Teal}" CornerRadius="2"/>
+                        <TextBlock x:Name="StatusText" Text="Ready" Foreground="{StaticResource T3}" FontSize="10"/>
+                    </StackPanel>
+                    <!-- Hidden compatibility elements -->
+                    <TextBlock x:Name="AiStatusIndicator" Visibility="Collapsed"/>
+                    <TextBlock Grid.Column="2" Text="v1.0.0" Foreground="{StaticResource T4}" FontSize="9" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

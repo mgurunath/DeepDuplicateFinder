@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jaitra Desktop Search (JDS) - Functional Specification Document</title>
+</head>
+<body style="background-color: #FFFFFF; margin: 0; padding: 0;">
+    <div style="color: #333333; padding: 50px 40px; font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 800px; margin: 40px auto;">
+
+        <!-- Cover Page -->
+        <div style="text-align: center; margin-bottom: 100px; page-break-after: always;">
+            <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAEOAQ4DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1VWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX2+9/j5+v/aAAwDAQACEQMRAD8A/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//2Q==" alt="Jaitra Labs Final Logo" style="max-width: 250px;">
+            <h1 style="color: #333333; font-size: 36px; margin-top: 50px;">Jaitra Desktop Search (JDS)</h1>
+            <h2 style="color: #555555; font-size: 28px; font-weight: normal;">Functional Specification Document</h2>
+            <div style="margin-top: 100px;">
+                <p style="font-size: 16px; color: #555555;">Version: 1.0 (Complete)</p>
+                <p style="font-size: 16px; color: #555555;">Date: August 31, 2025</p>
+                <p style="font-size: 16px; color: #555555;">Status: For Review</p>
+            </div>
+            <div style="margin-top: 150px;">
+                <p style="color: #777777; font-size: 14px;"><em>© 2025 Jaitra Labs</em></p>
+            </div>
+        </div>
+
+        <!-- Executive Note -->
+        <div style="page-break-after: always;">
+            <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Executive Note: The Mandate for JDS</h1>
+            <h2 style="color: #0066FF; font-size: 24px; margin-top: 40px;">The Problem: A Personal Archive We Can No Longer Read</h2>
+            <p style="font-size: 18px; line-height: 1.7; color: #333333;">The modern computer user is a prolific digital archivist, yet they are functionally illiterate in their own library. We have entrusted terabytes of our most important information—our work, our memories, our creativity—to a file system that was designed for a different era. The result is a paradox: we have access to more personal data than ever, but we are increasingly unable to find what we need when we need it.</p>
+            <p style="font-size: 18px; line-height: 1.7; color: #333333;">The friction is constant. It is the thirty minutes spent hunting for a specific slide in a dozen presentation files. It is the resignation of knowing a family photo exists but having no way to find it among thousands of `IMG_xxxx.JPG` files. It is the quiet chaos of duplicate files and partial copies that erode our storage and our confidence.</p>
+            <p style="font-size: 18px; line-height: 1.7; color: #333333;">This is not a failure of the user. It is a failure of imagination in the tools we provide them. The computer understands filenames and keywords; the human brain remembers context, concepts, and connections. Jaitra Desktop Search (JDS) is architected to bridge this fundamental gap.</p>
+            
+            <h2 style="color: #0066FF; font-size: 24px; margin-top: 40px;">Our Solution: An Intelligence Layer for Your Digital Life</h2>
+            <p style="font-size: 18px; line-height: 1.7; color: #333333;">JDS is not another search bar. It is an AI-native intelligence layer that lives privately and securely on a user's device. Its purpose is to fundamentally change the relationship between a user and their data from one of manual organization to one of effortless conversation.</p>
+            <p style="font-size: 18px; line-height: 1.7; color: #333333;">We will achieve this by delivering a product that excels in three key areas:</p>
+            <ol style="font-size: 18px; line-height: 1.8; padding-left: 20px;">
+                <li><strong>Effortless Discovery:</strong> We will enable users to search their files using natural, human language. The system will understand intent and context, finding the "proposal with the financial charts sent to Acme" regardless of its name or location.</li>
+                <li><strong>Proactive Clarity:</strong> JDS will not just find files; it will bring order to them. It will intelligently identify and group exact duplicates, near-duplicates, and files with overlapping content, empowering users to reclaim space and eliminate confusion with confidence.</li>
+                <li><strong>Unyielding Privacy:</strong> All intelligence will be processed on-device by default. The user's files and their contents will never be sent to the cloud without their explicit, informed consent. Privacy is not a feature to be toggled; it is the architecture.</li>
+            </ol>
+            <p style="font-size: 18px; line-height: 1.7; color: #333333;">This document outlines the functional specifications for Version 1.0 of JDS. It is a detailed blueprint for a product that is ambitious in its vision, meticulous in its execution, and unwavering in its commitment to the user. This is our mandate.</p>
+        </div>
+
+        <div style="page-break-after: always;">
+            <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Executive Summary: Product Overview</h1>
+            
+            <h2 style="color: #0066FF; font-size: 24px; margin-top: 40px;">Product Description</h2>
+            <p style="font-size: 16px; line-height: 1.7; color: #333333;">Jaitra Desktop Search (JDS) is a privacy-first, AI-native desktop application for Windows that provides natural language search and advanced duplicate analysis for all of a user's local files. It comprises a background service for continuous, resource-aware indexing and a modern desktop application for search, visualization, and management.</p>
+
+            <h2 style="color: #0066FF; font-size: 24px; margin-top: 40px;">Key Features & Pillars (v1.0)</h2>
+            <ul style="list-style: none; padding: 0; font-size: 16px; line-height: 1.8;">
+                <li style="margin-top: 20px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Local-First AI Engine</strong><br><span style="color: #555555;">All core indexing, content understanding, and AI model inference (including text, image, and face analysis) occur on the user's device by default. Optional cloud model integration is available via user-provided API keys for enhanced features.</span></li>
+                <li style="margin-top: 20px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Multimodal Semantic Search</strong><br><span style="color: #555555;">Users can search across documents, images, videos, and audio using natural language queries. The system understands concepts, enabling searches like "videos of the team meeting where we discussed renewals" or "photos of my family at the beach."</span></li>
+                <li style="margin-top: 20px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Advanced Duplicate & Overlap Detection</strong><br><span style="color: #555555;">JDS identifies not only exact byte-for-byte duplicates but also near-duplicates (e.g., a DOCX and its PDF version) and files with significant content overlap, providing a "Content Lineage" to reduce clutter and confusion.</span></li>
+                <li style="margin-top: 20px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Profile-Based Privacy Control</strong><br><span style="color: #555555;">Users can create distinct profiles (e.g., "Work," "Personal," "Private") that completely segregate search results, indexing rules, and feature visibility, ensuring the right content appears in the right context.</span></li>
+            </ul>
+
+            <h2 style="color: #0066FF; font-size: 24px; margin-top: 40px;">Target Market</h2>
+            <p style="font-size: 16px; line-height: 1.7; color: #333333;">The primary market for JDS v1.0 consists of knowledge workers, creative professionals, and privacy-conscious power users on the Windows platform who manage a large volume of diverse, locally-stored files and feel underserved by existing native search solutions.</p>
+
+            <h2 style="color: #0066FF; font-size: 24px; margin-top: 40px;">Success Metrics</h2>
+             <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                <li><strong>Performance:</strong> Median search latency for indexed content under 300ms.</li>
+                <li><strong>Accuracy:</strong> Duplicate detection precision for exact and near-duplicates >= 95%.</li>
+                <li><strong>Adoption & Satisfaction:</strong> Achieve a Customer Satisfaction (CSAT) score of >= 4.5/5 within six months of launch.</li>
+                <li><strong>Efficiency:</strong> Users who actively use the duplicate analysis feature reclaim an average of 5% of their analyzed disk space.</li>
+            </ul>
+        </div>
+
+        <!-- TOC -->
+        <div style="page-break-after: always;">
+            <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Table of Contents</h1>
+            <ul style="list-style: none; padding-left: 0; line-height: 2.2; font-size: 18px;">
+                <li><a href="#part1" style="text-decoration: none; color: #0066FF;"><b>Part 1: The Vision</b></a></li>
+                <ul style="list-style: none; padding-left: 20px; line-height: 2.0;">
+                    <li><a href="#intro" style="text-decoration: none; color: #333333;">1.0 Introduction: The Problem of Digital Forgetfulness</a></li>
+                    <li><a href="#vision" style="text-decoration: none; color: #333333;">2.0 Vision & Mission</a></li>
+                    <li><a href="#principles" style="text-decoration: none; color: #333333;">3.0 Guiding Principles</a></li>
+                    <li><a href="#personas" style="text-decoration: none; color: #333333;">4.0 Who We Are Building For</a></li>
+                </ul>
+                <li><a href="#part2" style="text-decoration: none; color: #0066FF;"><b>Part 2: The JDS Experience</b></a></li>
+                 <ul style="list-style: none; padding-left: 20px; line-height: 2.0;">
+                    <li><a href="#firstrun" style="text-decoration: none; color: #333333;">5.0 Onboarding & First Run: The First Two Minutes</a></li>
+                    <li><a href="#coreengine" style="text-decoration: none; color: #333333;">6.0 The Core Engine: The Multi-Pass Librarian</a></li>
+                    <li><a href="#search" style="text-decoration: none; color: #333333;">7.0 Search & Discovery: The Art of Finding</a></li>
+                    <li><a href="#media" style="text-decoration: none; color: #333333;">8.0 Media Intelligence: Understanding Sights & Sounds</a></li>
+                    <li><a href="#dedup" style="text-decoration: none; color: #333333;">9.0 Clarity from Chaos: Duplicate & Overlap Analysis</a></li>
+                    <li><a href="#privacy" style="text-decoration: none; color: #333333;">10.0 Privacy & Control: Your Digital Sanctuary</a></li>
+                    <li><a href="#app" style="text-decoration: none; color: #333333;">11.0 The Command Center: The JDS Application</a></li>
+                </ul>
+                <li><a href="#part3" style="text-decoration: none; color: #0066FF;"><b>Part 3: Architecture & Technical Specifications</b></a></li>
+                 <ul style="list-style: none; padding-left: 20px; line-height: 2.0;">
+                    <li><a href="#architecture" style="text-decoration: none; color: #333333;">12.0 System Architecture: The Polite Houseguest</a></li>
+                    <li><a href="#performance" style="text-decoration: none; color: #333333;">13.0 Performance & Resource Management</a></li>
+                    <li><a href="#datamodel" style="text-decoration: none; color: #333333;">14.0 Data, Cache & Storage Management</a></li>
+                    <li><a href="#api" style="text-decoration: none; color: #333333;">15.0 API & Extensibility</a></li>
+                    <li><a href="#nfr" style="text-decoration: none; color: #333333;">16.0 Non-Functional Requirements</a></li>
+                </ul>
+                <li><a href="#part4" style="text-decoration: none; color: #0066FF;"><b>Part 4: Go-to-Market & The Future</b></a></li>
+                 <ul style="list-style: none; padding-left: 20px; line-height: 2.0;">
+                    <li><a href="#install" style="text-decoration: none; color: #333333;">17.0 Installation, Updates & Uninstallation</a></li>
+                    <li><a href="#i18n" style="text-decoration: none; color: #333333;">18.0 Internationalization & Accessibility</a></li>
+                    <li><a href="#nongoals" style="text-decoration: none; color: #333333;">19.0 What We Are Not Building (v1.0)</a></li>
+                    <li><a href="#roadmap" style="text-decoration: none; color: #333333;">20.0 Future Roadmap</a></li>
+                </ul>
+                <li><a href="#part5" style="text-decoration: none; color: #0066FF;"><b>Appendices</b></a></li>
+                 <ul style="list-style: none; padding-left: 20px; line-height: 2.0;">
+                    <li><a href="#glossary" style="text-decoration: none; color: #333333;">Appendix A: Glossary of Terms</a></li>
+                    <li><a href="#matrix" style="text-decoration: none; color: #333333;">Appendix B: Detailed Requirements Matrix</a></li>
+                </ul>
+            </ul>
+        </div>
+
+        <!-- Part 1 -->
+        <div id="part1" style="padding-top: 50px; page-break-after: always;">
+            <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Part 1: The Vision</h1>
+
+            <div id="intro">
+                <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">1.0 Introduction: The Problem of Digital Forgetfulness</h2>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">Our digital lives are a sprawling, chaotic archive of our work, memories, and ideas. We create and consume terabytes of data—documents, presentations, scanned receipts, family photos, video clips, and endless screenshots. Yet, when we need to find something specific, we are often lost.</p>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">Traditional search tools treat our files like a library of book titles. They can find a file named `report.docx`, but they can't answer a simple, human question like, <em style="color: #555555;">"Where's that presentation with the blue slide about our Q2 targets?"</em> or <em style="color: #555555;">"Find the photo of my mom and me at the beach from last summer."</em> This gap between how we remember and how computers search creates a constant, low-level friction—a form of digital forgetfulness where our own data becomes inaccessible to us.</p>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">Worse, this digital clutter is plagued by duplicates. The same file saved in three different folders, attachments downloaded multiple times, and slightly edited versions of the same report all consume valuable space and create confusion. Existing tools for cleaning this up are often blunt instruments, unable to understand that `report_v3.docx` contains 90% of the content from `report_v2.pdf`.</p>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">Jaitra Desktop Search (JDS) is born from a simple belief: you should be able to find anything on your computer as easily as you can ask a question, without ever compromising your privacy. JDS is not just a search tool; it's an intelligence layer for your personal data that understands content, respects context, and brings clarity to digital chaos.</p>
+            </div>
+
+            <div id="vision" style="page-break-before: always; padding-top: 50px;">
+                <h2 style="color: #0066FF; font-size: 28px;">2.0 Vision & Mission</h2>
+                <h3 style="color: #333333; font-size: 24px; font-weight: normal; margin-top: 30px;">Our Vision</h3>
+                <p style="font-size: 20px; line-height: 1.6; font-style: italic; color: #555555; border-left: 3px solid #0066FF; padding-left: 20px;">To create a world where artificial intelligence is a quiet, trusted partner in the art of daily living—making every day simpler, safer, and more human.</p>
+                <h3 style="color: #333333; font-size: 24px; font-weight: normal; margin-top: 50px;">Our Mission</h3>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">We build honest, practical AI that solves real-world problems. By placing integrity at the core of our code and humanity at the heart of our design, we deliver solutions that are not only powerful but also accessible, affordable, and fundamentally trustworthy.</p>
+            </div>
+
+            <div id="principles" style="page-break-before: always; padding-top: 50px;">
+                <h2 style="color: #0066FF; font-size: 28px;">3.0 Guiding Principles</h2>
+                <p style="font-size: 16px; line-height: 1.6; text-align: center; color: #555555; max-width: 700px; margin: 20px auto 40px auto;">These principles are the product's constitution. They guide every feature decision, design choice, and engineering trade-off.</p>
+                <ul style="list-style: none; padding: 0; font-size: 16px; line-height: 1.8;">
+                    <li style="margin-top: 25px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Privacy is Not a Setting.</strong><br><span style="color: #555555;">Our user's data belongs to them, period. Our architecture will always be local-first. We will never upload, analyze, or monetize user content. Any use of cloud services must be explicit, opt-in, and controlled by the user. Privacy is our default state.</span></li>
+                    <li style="margin-top: 25px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Intelligence Should Feel Effortless.</strong><br><span style="color: #555555;">The best technology is invisible. JDS should feel like magic, not work. Users should not need to learn complex syntax or understand how AI works. The experience must be intuitive, conversational, and deliver the right answer with minimal effort.</span></li>
+                    <li style="margin-top: 25px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Be a Polite Houseguest.</strong><br><span style="color: #555555;">JDS is a powerful tool, but it lives on the user's personal device. It must respect system resources. It should work tirelessly in the background when the computer is idle but gracefully step aside the moment the user needs their machine's full power.</span></li>
+                    <li style="margin-top: 25px; border-left: 3px solid #0066FF; padding-left: 20px;"><strong style="color: #222222; font-size: 18px;">Clarity Over Clutter.</strong><br><span style="color: #555555;">Our purpose is to reduce digital chaos, not add to it. This applies to our UI and our results. We will provide clear, actionable insights—especially regarding duplicates—and empower users to make confident decisions about their data.</span></li>
+                </ul>
+            </div>
+            
+             <div id="personas" style="page-break-before: always; padding-top: 50px;">
+                <h2 style="color: #0066FF; font-size: 28px;">4.0 Who We Are Building For</h2>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">JDS is designed for anyone who feels overwhelmed by their digital files. We've identified several key personas whose stories highlight the problems we aim to solve.</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;"><strong>Priya, the Freelance Consultant</strong></h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">Priya works with multiple clients, juggling proposals, contracts, research notes, and presentations. Her files are a mix of client work, personal finances, and family photos, scattered across her main drive and an external SSD. <br><strong>Her Pain:</strong> "I waste so much time trying to find a specific clause in a contract from six months ago, or that one slide I know I made for Client A that I want to reuse for Client B. My work and personal files are a mess, and I'm constantly worried about accidentally sending the wrong file. I also have five versions of every proposal and have no idea which one is the final one."<br><strong>How JDS Helps:</strong> Priya uses a "Work" profile to see only client files and a "Personal" profile for everything else. She can search "contract with ACME Corp mentioning the indemnity clause" and find it instantly. JDS shows her that `Proposal_v4_final.docx` and `Proposal_ACME_Final_Sent.pdf` are near-duplicates, allowing her to confidently delete the outdated versions.</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;"><strong>David, the Family Historian</strong></h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">David has digitized decades of family photos and videos. He has thousands of image files, many without descriptive names, and multiple copies from different backups over the years. <br><strong>His Pain:</strong> "I have folders full of photos labeled `DCIM_2015` or `iPhone_Backup`. I want to find all the photos of my daughter Sarah and my father together, but it's impossible. I also know I have hundreds of duplicate photos taking up space, but I'm afraid to delete anything in case I lose a memory."<br><strong>How JDS Helps:</strong> JDS's local-only face detection clusters all photos of "Sarah" and "Dad." David can simply search "photos of Sarah and Dad at the park" and get immediate results. The duplicate analysis tool shows him groups of identical photos, allowing him to free up gigabytes of space with confidence.</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;"><strong>Maria, the Privacy-Conscious Professional</strong></h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">Maria is a lawyer who handles sensitive client documents on her personal laptop. She is extremely wary of any software that uses the cloud or collects data. <br><strong>Her Pain:</strong> "My need for powerful search is high, but my tolerance for privacy risks is zero. I cannot have my client's confidential information being processed on some unknown server. I need a tool that works entirely on my machine, with no data leaving my control."<br><strong>How JDS Helps:</strong> JDS's local-first principle is a perfect fit. Maria uses the "Private" profile, protected by Windows Hello, for all her case files. She can search across sensitive documents knowing that all indexing and AI processing happens exclusively on her device. The "Incognito Mode" is perfect for quick searches that she doesn't want in her history. </p>
+            </div>
+        </div>
+        
+        <!-- Part 2 -->
+        <div id="part2" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+            <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Part 2: The JDS Experience</h1>
+
+            <div id="firstrun" style="page-break-after: always;">
+                <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">5.0 Onboarding & First Run: The First Two Minutes</h2>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">Our onboarding process is designed to build trust and deliver value immediately, guided by our principle of "Intelligence Should Feel Effortless." The goal is to get the user from installation to their first successful search in under two minutes.</p>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">5.1 Welcome & The Promise</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">Upon first launch, the user is greeted with a single screen that explains what JDS does in simple terms: "Find anything on your PC with natural language, while keeping your data completely private." It will offer two paths: "Express Setup" and "Custom Setup." This guided onboarding ensures users feel in control from the very beginning. (REQ 54)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">5.2 Express Setup (The Recommended Path)</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">This path makes smart, safe assumptions for the user.</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Privacy Affirmation:</strong> A clear statement that JDS runs 100% locally by default, followed by an explicit opt-in for anonymous crash and usage reporting. Telemetry is off by default and can be toggled anytime. (REQ 22)
+                    <li><strong>Initial Index:</strong> It proposes to index the user's main drive, focusing on their User Profile folder (`C:\Users\Username`) first for the quickest results.
+                    <li><strong>Profile Setup:</strong> It automatically creates a "Personal" and "Work" profile. It suggests common work-related folders for the Work profile.
+                    <li><strong>Resource Management:</strong> It explains that JDS will run quietly in the background and automatically pauses when the user is busy.
+                </ul>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">With one click ("Start Indexing"), the process begins.</p>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">5.3 Custom Setup (For Power Users)</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">This path offers granular control.</p>
+                 <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Scope Selection:</strong> Manually select which drives and folders to include or exclude.
+                    <li><strong>Cache Location:</strong> Specify which drive to use for storing the JDS index.
+                    <li><strong>Profile Creation:</strong> Create custom profiles from the start.
+                    <li><strong>Cloud Model Integration (Optional):</strong> The only mention of the cloud. Users can enter their own API keys, with clear explanations and budget controls. This can be skipped entirely. (REQ 17)
+                </ul>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">5.4 The First Index</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">The application opens to the main dashboard with a clear progress bar. JDS is designed to deliver results *during* the first index. As soon as basic metadata is indexed, users can already start searching by filename, and the quality of results will improve in real-time as the deeper content analysis completes.</p>
+            </div>
+            
+            <div id="coreengine" style="page-break-after: always;">
+                <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">6.0 The Core Engine: The Multi-Pass Librarian</h2>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">To deliver an effortless experience, JDS runs a powerful and intelligent engine in the background. Think of JDS as a hyper-efficient librarian for your computer. Instead of trying to read every book at once, it works in smart, prioritized stages (or "passes") to quickly provide value.</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">6.1 The Philosophy of Tiered Processing</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS understands that not all information is needed with the same urgency. Its multi-pass design prioritizes immediate utility while scheduling heavier tasks for when the user won't notice. This tiered strategy applies to the entire system, from initial indexing to ongoing updates. For example, it will prioritize indexing folders the user frequently accesses ("hot folders") before moving on to older archives. (REQ 4, REQ 32)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">6.2 The Passes: From Catalog to Understanding</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">Each file undergoes a series of processing passes, with each pass adding a deeper layer of understanding. (REQ 76)</p>
+                <ul style="list-style: none; padding: 0; font-size: 16px; line-height: 1.8;">
+                    <li style="margin-top: 15px; border-left: 3px solid #DDDDDD; padding-left: 20px;"><strong style="color: #222222;">Pass 1: The Catalog (Baseline).</strong> The first thing JDS does is create a basic catalog of everything. It quickly scans all files, noting their name, location, size, and date. It also calculates a unique fingerprint (a SHA-256 hash) for each file to identify exact duplicates from day one. This is incredibly fast and means you can search by filename and find identical files almost immediately. (REQ 3)</li>
+                    <li style="margin-top: 15px; border-left: 3px solid #DDDDDD; padding-left: 20px;"><strong style="color: #222222;">Pass 2: Reading the Contents (Quick Pass).</strong> Next, JDS starts reading the "surface level" content. For documents, it extracts text. For photos, it reads metadata. For a PDF that is just an image, it performs Optical Character Recognition (OCR). This pass populates the index with searchable text.</li>
+                    <li style="margin-top: 15px; border-left: 3px solid #DDDDDD; padding-left: 20px;"><strong style="color: #222222;">Pass 3: Understanding the Ideas (Deep Pass).</strong> During idle time, JDS begins the real magic. It uses an AI model to understand the *meaning* of the content, converting the core idea of a document or the subject of a photo into a numerical signature called an "embedding." This is what allows JDS to answer human questions. This pass also handles intensive tasks like audio transcription and code analysis. (REQ 38)</li>
+                    <li style="margin-top: 15px; border-left: 3px solid #DDDDDD; padding-left: 20px;"><strong style="color: #222222;">Pass 4: Deep Analysis (Refine Pass).</strong> In the final pass, JDS performs the most intensive tasks. It compares embeddings to find near-duplicates, analyzes video keyframes more granularly, and builds the "content lineage" map for subset overlaps. This pass is checkpointed, meaning it can be paused and resumed at any time without losing progress. (REQ 30)</li>
+                </ul>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">6.3 Handling All Content Types</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS is designed to be fully multimodal, understanding the universe of modern files including documents, images, video, and audio. (REQ 2)</p>
+
+                 <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">6.4 Handling Archives: The Treasure Chests</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS treats archived files like `.zip` or `.rar` as locked treasure chests. By default, it catalogs the chest itself. But when a search suggests something valuable might be inside, JDS can instantly peek inside ("On-demand indexing"). For users who want every treasure pre-cataloged, an "Always Index Archives" mode can be enabled. If an archive is encrypted, JDS will securely prompt for the password when needed. (REQ 44)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">6.5 Responding to Change</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">The librarian never rests. JDS uses filesystem watchers to detect new or modified files in real-time and adds them to the processing queue. When a file is deleted, its associated data is removed from the index after a 7-day grace period, allowing for an "undo" action. (REQ 45)</p>
+            </div>
+            
+            <div id="search" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                 <h2 style="color: #0066FF; font-size: 28px;">7.0 Search & Discovery: The Art of Finding</h2>
+                 <p style="font-size: 18px; line-height: 1.7; color: #333333;">The search experience is the heart of JDS, designed to be as simple as asking a question but as powerful as a database query.</p>
+                 
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">7.1 The Search Bar: Your Conversation Starter</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">The search bar is clean and inviting. As you type, JDS provides smart, profile-aware suggestions, including recent files, common commands, and saved searches. (REQ 71) Pressing Enter runs the search and focuses the results, keeping the AI Answer Panel visible for a conversational experience. (REQ 88)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">7.2 Two Ways to Search: Natural Language and Power Operators</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS caters to all users by supporting two modes of searching, which can be mixed and matched. (REQ 47)</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Natural Language:</strong> Simply ask a question in plain English: <em style="color: #555555;">"show me photos of my dog from last winter"</em> or <em style="color: #555555;">"find the PDF about the Q3 budget"</em>.
+                    <li><strong>Power Operators:</strong> For precise control, users can add operators like `type:image`, `before:2024-01-01`, or `face:Priya`. A handy cheat-sheet overlay is available with a single click (`?`) for users who want to learn these. (REQ 82)
+                </ul>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">7.3 The AI Answer Panel & Citations</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">At the top of the results, JDS provides a direct, synthesized answer to your query, complete with citations. If you ask, "What were our key results from Q2?", the panel will summarize the findings from the relevant report. This panel is always on by default but can be toggled off. (REQ 60) Every piece of information in the answer is linked back to its source file, displayed in a clean "Sources" panel on the right. This builds trust and allows for easy verification. (REQ 77, REQ 77.1)</p>
+            
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">7.4 Ranking: A Balanced Approach</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">By default, JDS uses a "Balanced" ranking algorithm that considers semantic relevance, keyword matches, and file recency. In the Advanced settings, a slider allows users to prioritize stricter matching or more recent files, giving them full control over their results. (REQ 8, REQ 28)</p>
+            
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">7.5 The Command Palette: The Power User's Shortcut</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">For maximum efficiency, a Command Palette can be invoked with `Ctrl+K`. It's a single input that can search for files, change settings, switch profiles, or execute commands—a universal remote for the entire application. (REQ 66, REQ 66.1)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">7.6 Smart Folders & Automations</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS allows users to save any search as a "Smart Folder." This isn't a real folder on your disk; it's a live, constantly updating view of files that match your criteria. For example, a "Recent Invoices" Smart Folder will always show PDFs from the last 30 days that contain the word "invoice." JDS will create several essential Smart Folders by default, like "Recent Downloads," "Large Files," and "Duplicate Photos." (REQ 72, REQ 75) Furthermore, users can attach automations to these folders, such as generating a weekly report of new duplicates or auto-tagging files that meet certain criteria. (REQ 73)</p>
+            </div>
+            
+            <div id="media" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                 <h2 style="color: #0066FF; font-size: 28px;">8.0 Media Intelligence: Understanding Sights & Sounds</h2>
+                 <p style="font-size: 18px; line-height: 1.7; color: #333333;">JDS is a fully multimodal system, capable of understanding the content within your images, videos, and audio files as deeply as it understands text.</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">8.1 Face Recognition: Your Memories, Kept Private</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS can identify and cluster faces in your photos. This entire process is performed **on-device only**. The mathematical representations of faces never leave your machine, ensuring absolute privacy. (REQ 6)</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Labeling with Consent:</strong> JDS will show you clusters of unknown faces and suggest you label them. You can name a person once, and JDS will find them in other photos. The process is designed for quick review, letting you accept or skip suggestions easily. (REQ 78)
+                    <li><strong>Profile-Aware Visibility:</strong> Face labels are organized into groups like "Family," "Friends," and "Colleagues." You can control which groups are visible in each profile. For example, your "Work" profile won't show any search results related to your "Family" group. Face recognition can also be turned off completely or set to "Cluster-only" (no naming) on a per-profile basis. (REQ 19, REQ 31)
+                </ul>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">8.2 Video Intelligence: More Than Just a Thumbnail</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS unpacks the content of your videos, making them as searchable as documents.</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Adaptive Keyframing:</strong> JDS analyzes videos to extract keyframes for previews. It starts with a quick baseline (e.g., one frame every 4 seconds) and then, during idle time, refines this to be more granular (e.g., one frame every 2 seconds) for richer previews and analysis. This process is idempotent, meaning it won't re-process frames it has already done. (REQ 11)
+                    <li><strong>Audio Transcription:</strong> The audio from videos is transcribed into searchable text. This allows you to find a video by searching for something that was said, like "find the meeting where we discussed the product launch."
+                </ul>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">8.3 AI-Powered Tagging and Metadata</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS can automatically suggest tags for your content. For images, it might suggest tags like "beach," "sunset," or "dog." For documents, it might suggest "invoice," "contract," or "proposal." These auto-tags are enabled by default but can be toggled per profile. A confidence slider in the Advanced settings lets users decide how sure the AI needs to be (default 0.75) before suggesting a tag. (REQ 53, REQ 74) Any tags or notes created by the user are stored in an internal database but also embedded directly into files where safe (like XMP for images), ensuring portability. (REQ 51) For read-only files, this metadata is stored internally only. (REQ 52)</p>
+            </div>
+            
+             <div id="dedup" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                 <h2 style="color: #0066FF; font-size: 28px;">9.0 Clarity from Chaos: Duplicate & Overlap Analysis</h2>
+                 <p style="font-size: 18px; line-height: 1.7; color: #333333;">JDS goes beyond simple search to actively help you clean up and understand your digital space. It provides a powerful, safe, and intuitive way to manage file duplication.</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">9.1 The Three Levels of Duplication</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS presents duplicates in a "Smart Grouping" view, which intelligently categorizes similar files to make decisions easy. (REQ 9, REQ 55)</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Exact Duplicates:</strong> These are files that are bit-for-bit identical. For example, a PDF attachment you downloaded three times and saved to different folders. JDS identifies these with 100% certainty.</li>
+                    <li><strong>Near-Duplicates:</strong> These are files that are semantically or visually almost identical, even if they aren't exact copies. Examples include a high-resolution JPG and a compressed version of the same photo, or a Word document and a PDF that was exported from it.</li>
+                    <li><strong>Subset Overlaps (Content Lineage):</strong> This is the most advanced category. JDS can identify when one document contains significant portions of another. For example, it will show that `Q4_Board_Report.pptx` contains three slides that were copied directly from `Q3_Marketing_Review.pptx`. This helps you understand the history and relationship between your files.</li>
+                </ul>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">The default strictness for what counts as a "near-duplicate" is a balanced setting, but this can be adjusted with sliders in the Advanced settings for users who want more or less sensitive matching. (REQ 10, REQ 27)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">9.2 Safe and Confident Cleanup</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">Deleting files can be stressful. JDS is designed to provide maximum confidence and safety.</p>
+                 <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Explain Why:</strong> For every near-duplicate or overlap, JDS provides a clear explanation. It will visually highlight the overlapping sections of text in documents or show side-by-side image comparisons.
+                    <li><strong>Smart Master Selection:</strong> Within a group of duplicates, JDS will automatically suggest a "master" file to keep based on factors like the most recent modification date or the highest resolution.
+                    <li><strong>Full Operations:</strong> From the results list, users can perform a full range of actions: preview, copy, move, rename, tag, delete to Recycle Bin, and even create hardlinks to save space without deleting. All actions are available for batch operations. (REQ 50)
+                </ul>
+            </div>
+            
+            <div id="privacy" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                <h2 style="color: #0066FF; font-size: 28px;">10.0 Privacy & Control: Your Digital Sanctuary</h2>
+                <p style="font-size: 18px; line-height: 1.7; color: #333333;">Our "Privacy is Not a Setting" principle is the bedrock of JDS. Every feature is designed to give the user absolute control and confidence over their data.</p>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">10.1 Profiles: Your Digital Contexts</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">Think of profiles as different lenses through which JDS views your files. What you see in one profile can be completely hidden in another. JDS comes with "Personal," "Work," and "Guest" presets, but users can create an unlimited number of custom profiles. (REQ 7)</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Content Segregation:</strong> Each profile has its own set of included/excluded folders, visible face groups, and search history.
+                    <li><strong>The "Private" Profile:</strong> This is a special, high-security profile. To access it, the user must authenticate via Windows Hello or a dedicated app PIN. (REQ 40) By default, trusted devices allow Windows Hello, while new or untrusted devices require a stronger admin password. (REQ 67, REQ 67.1)
+                </ul>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">10.2 Incognito Mode: Searching Without a Trace</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">For spontaneous searches, users can activate "Incognito Mode." This is like a private browsing session for your own files. Search queries are not saved to history, and any temporary files or new artifacts generated during the session are discarded when it ends. The search history is otherwise kept for 30 days by default, with custom retention available in Advanced settings. (REQ 56, REQ 57)</p>
+                
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">10.3 Privacy Lock: Securing the App</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">The entire JDS application can be secured with a Privacy Lock. By default, it's a full lock that requires authentication to open the app. Users can customize this with per-profile timers, for example, requiring a PIN to access the "Work" profile if it hasn't been used for more than 15 minutes. (REQ 37)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">10.4 Redaction & Sensitive Content</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS has a built-in intelligence layer that can detect potentially sensitive content (like credit card numbers, social security numbers, etc.) in text snippets and previews. It will automatically redact this information. Furthermore, if a document is flagged as highly sensitive, JDS will block it from being processed by any optional cloud models, even if the user has enabled them. For sensitive media, previews are blurred by default, requiring an explicit click to reveal. (REQ 59, REQ 89)</p>
+
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">10.5 Stealth Indexing</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">During the initial indexing, JDS operates in a "stealth" mode. It will not show file paths or names in the UI or logs until the user unlocks the Private profile for the first time. This ensures that even a shoulder-surfer can't see what's being indexed. (REQ 5)</p>
+            </div>
+            
+            <div id="app" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                 <h2 style="color: #0066FF; font-size: 28px;">11.0 The Command Center: The JDS Application</h2>
+                 <p style="font-size: 18px; line-height: 1.7; color: #333333;">The JDS application is more than just a search bar; it's a rich, visual command center for your data, designed with our "Clarity Over Clutter" principle in mind.</p>
+                 
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">11.1 Visual Design & Theming</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">The UI is designed to be "Pro Dark Sleek"—a professional, dark-themed interface that is easy on the eyes and makes content pop. It will automatically switch to a light counterpart to follow the Windows system theme. (REQ 48, REQ 63.1) The default accent color is a vibrant Cyan, with Violet available as a one-click variant for personalization. (REQ 64) The interface is alive with subtle, lively micro-interactions that make the app feel responsive and delightful, but these can be toned down or disabled to respect the system's "Reduce Motion" setting. (REQ 65)</p>
+                 
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">11.2 The Home Dashboard</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">When you open the full application, you're greeted with a Home Dashboard. It provides a high-level overview of your digital world, scoped to your active profile. It features tabs for a general overview, a media-centric view, and a "Cleanup" view that highlights new duplicates and large files. (REQ 70)</p>
+                 
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">11.3 Windows Integration: Always Within Reach</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS is woven directly into the fabric of Windows for maximum convenience.</p>
+                <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                    <li><strong>Global Hotkey:</strong> The primary way to interact with JDS is via a global hotkey (default `Ctrl+Shift+Space`), which brings up a lightweight search overlay, allowing you to find what you need without leaving your current task. (REQ 21, REQ 24, REQ 25)
+                    <li><strong>Explorer Context Menu:</strong> Right-clicking a file or folder in Windows Explorer will show a dedicated "JDS" submenu. From here, you can perform actions like "Find duplicates in this folder," "View content timeline," or "Add this file to another profile." (REQ 39, REQ 39.1)
+                </ul>
+                 
+                <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">11.4 Notifications & Reports</h3>
+                <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS keeps you informed without being noisy. It provides a weekly summary notification (by default on Sunday evenings) highlighting things like new duplicates found and storage space saved. (REQ 42, REQ 42.1) Real-time alerts are reserved for important events, like when a removable drive is connected, and appear as standard Windows toasts and in an in-app feed. (REQ 46) Users can export detailed reports as CSV, JSON, or beautifully formatted PDF/HTML files. (REQ 79)</p>
+            </div>
+
+            <!-- Part 3 -->
+            <div id="part3" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Part 3: Architecture & Technical Specifications</h1>
+            
+                <div id="architecture" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">12.0 System Architecture: The Polite Houseguest</h2>
+                    <p style="font-size: 18px; line-height: 1.7; color: #333333;">JDS is architected as two primary components: an always-on Windows Service that does the heavy lifting, and a modern desktop UI application that serves as the user's interactive command center. This separation ensures that indexing and analysis can continue seamlessly in the background, even when the user-facing application is closed.</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">12.1 The JDS Service</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">The service is the heart of JDS. It is installed to run at system boot under a dedicated, low-privilege service account for security. (REQ 58) An admin password, set during installation, is required to stop or disable the service, preventing accidental or unauthorized shutdown. (REQ 41)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">12.2 The JDS Application</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">The desktop application is the visual front-end. It communicates with the background service via a secure, local-only HTTP API. This modular approach allows for independent updates to the UI and the core engine.</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">12.3 Cloud Model Integration: The Optional Consultant</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS's core functionality relies on powerful, built-in open-source models that run locally. However, for users who want to leverage the capabilities of large commercial models (e.g., for advanced document summarization or Q&A), JDS acts as a smart and safe router. (REQ 1) The default "Smart-Blend" routing will always prioritize the local model first. If a task requires a capability the local model lacks, it will then route the request to the user's preferred cloud provider, staying within user-defined budget caps. Users can also manually map specific tasks to specific models in the Advanced settings. (REQ 18) This "Bring Your Own Key" (BYOK) model ensures we never handle user billing or act as a proxy for their data.</p>
+                </div>
+            
+                <div id="performance" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">13.0 Performance & Resource Management</h2>
+                    <p style="font-size: 18px; line-height: 1.7; color: #333333;">Adhering to our "Be a Polite Houseguest" principle, JDS is meticulously engineered to minimize its impact on system performance.</p>
+
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">13.1 Intelligent Throttling & Courtesy Mode</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS constantly monitors system activity. When it detects that the user is actively using the computer (e.g., typing, moving the mouse) or when resource-intensive applications like games or video conferencing software are running, it automatically enters "Courtesy Mode." In this mode, it reduces its own processes to a mere trickle, ensuring the user has the full power of their machine. (REQ 69)</p>
+
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">13.2 Conscious I/O: Respecting the Disk</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">Indexing is an I/O-intensive task. JDS manages this by auto-tuning its disk read/write speed based on the type of drive (SSD vs. HDD) and the current system load. It enforces a default cap (e.g., 100 MB/s) to prevent it from saturating the disk controller, and this limit is customizable by the user. It is also battery-aware, automatically pausing heavy I/O operations when the device is on low battery. (REQ 36)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">13.3 Scheduled Heavy Lifting</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">The most performance-intensive tasks, such as deep video analysis or re-indexing large archives, are scheduled to run during a "Nightly" window by default (e.g., 1 AM to 6 AM). Users can customize these windows to fit their own schedules. (REQ 35)</p>
+                </div>
+
+                <div id="datamodel" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">14.0 Data, Cache & Storage Management</h2>
+                    <p style="font-size: 18px; line-height: 1.7; color: #333333;">JDS gives users full control over how and where its data is stored.</p>
+
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">14.1 Multi-Drive Support & Cache Sharding</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">Users can choose which drives JDS should use for its index and cache. JDS can shard this data across multiple drives, and even supports live migration, allowing a user to move the cache from one drive to another without losing any data or interrupting the service. (REQ 14)</p>
+
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">14.2 Smart Quotas & Eviction Policy</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">To prevent the JDS cache from growing uncontrollably, it operates under a smart quota system. By default, it will use a percentage of the *used* space on a drive, always ensuring a healthy amount of free space remains (e.g., a 20% free space floor). (REQ 15) When the cache is full, JDS uses a "Priority + LRU (Least Recently Used)" eviction policy. This means it will always keep the indexes for high-priority areas like the user's Libraries, but will evict the data for the oldest, least-accessed files first. (REQ 13, REQ 34)</p>
+
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">14.3 Handling Removable & Cloud-Only Drives</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">When a removable drive (like a USB stick or external HDD) is connected, JDS will ask the user if they want to index it, and allows them to set custom rules for that specific device. (REQ 85, REQ 85.1) For cloud-synced files that are "online-only" (like OneDrive placeholders), JDS will index the metadata. If a search result points to an online-only file, it will intelligently prompt the user to download it. Optional rules can be set to pre-fetch these files during idle time. (REQ 84)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">14.4 Encryption at Rest</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">All sensitive data within the JDS cache, including text snippets and embeddings, is encrypted at rest. By default, it uses the native Windows Data Protection API (DPAPI) for seamless security. For maximum protection, users can enable an optional per-profile passphrase lock in the Advanced settings, which adds an additional layer of strong encryption. (REQ 16, REQ 26)</p>
+                </div>
+            
+                <div id="api" style="page-break-after: always;">
+                     <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">15.0 API & Extensibility</h2>
+                     <p style="font-size: 18px; line-height: 1.7; color: #333333;">While JDS is a complete experience out of the box, we provide a local API for power users and potential third-party integrations.</p>
+
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">15.1 Localhost API Surface</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">The JDS service exposes a RESTful API on `localhost`. By default, this provides a "Standard" set of endpoints for searching and status checks. A "Full" API surface, which includes endpoints for changing settings and managing profiles, can be enabled in the Advanced settings. (REQ 86) For security, this API is not exposed to the local network in v1.0. (REQ 91)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">15.2 Authentication</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">All "write" operations (anything that changes data or settings) require authentication. The system uses short-lived (15-minute) session tokens by default. For automated scripts, users can generate persistent API keys in the Advanced settings. (REQ 87)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">15.3 Future Extensibility</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">While not part of v1.0, a command-line interface (CLI) and PowerShell module are planned for future releases to enable advanced scripting and automation. (REQ 80)</p>
+                </div>
+            
+                <div id="nfr" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">16.0 Non-Functional Requirements</h2>
+                     <p style="font-size: 18px; line-height: 1.7; color: #333333;">These are the critical quality attributes and constraints that the system must satisfy.</p>
+                    <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                        <li><strong>Performance:</strong> The system must index 1 million small files in under 24 hours on a modern quad-core laptop with an SSD. Incremental re-crawling of changed files must complete within 5 minutes. As noted, median search latency for cached queries must be under 300ms.</li>
+                        <li><strong>Reliability:</strong> The background service must maintain an uptime of >= 99.9% while the machine is powered on. It must gracefully restart and resume its queue after system crashes or unexpected reboots.</li>
+                        <li><strong>Security:</strong> All user-configurable secrets (like API keys) must be protected with DPAPI. All sensitive cached data must be encrypted at rest, per profile.</li>
+                        <li><strong>Scalability:</strong> The system must support indexing content across at least 10 physical or logical drives. The architecture must be modular to allow for new AI model backends to be added in the future without a complete rewrite.</li>
+                    </ul>
+                </div>
+            </div>
+
+             <!-- Part 4 -->
+            <div id="part4" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Part 4: Go-to-Market & The Future</h1>
+            
+                <div id="install" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">17.0 Installation, Updates & Uninstallation</h2>
+                     <p style="font-size: 18px; line-height: 1.7; color: #333333;">The entire lifecycle of the application is designed to be simple, transparent, and respectful of the user's choices.</p>
+                     
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">17.1 Installation</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS will be packaged as a modern MSIX installer, ensuring a clean and reliable installation process. (REQ 23) The first run of the application will trigger the guided onboarding experience detailed in Section 5.0.</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">17.2 Updates</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS will offer two update channels: "Stable" for official releases and an optional "Beta" channel for users who want early access to new features. (REQ 61) By default, updates will be downloaded and applied automatically when the system is idle to avoid disruption. Advanced settings will allow users to schedule update installations for specific times. The system will also keep the previous version of AI models for a short period to allow for a quick rollback in case of issues. (REQ 61.1, REQ 68)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">17.3 Uninstallation: Leaving with Grace</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">When a user chooses to uninstall JDS, we will not leave any hidden data behind. The uninstaller will present a clear choice: "Keep all my data," "Keep user settings but remove the index," or "Full cleanup." It will clearly state what will be removed and offer an option to export settings and reports before proceeding. This respects the user's ownership of their data, even when they are leaving. (REQ 62)</p>
+                </div>
+            
+                <div id="i18n" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">18.0 Internationalization & Accessibility</h2>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">18.1 Internationalization (i18n)</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">Version 1.0 of the JDS application UI will be released in English only. However, the core engine will be built with internationalization in mind from day one. It will fully support Unicode file paths and content, ensuring it can correctly index and search files in any language. Language packs for the UI will be a fast-follow priority in subsequent releases. (REQ 49)</p>
+                    
+                    <h3 style="color: #333333; font-size: 20px; font-weight: normal; margin-top: 30px;">18.2 Accessibility (a11y)</h3>
+                    <p style="font-size: 16px; line-height: 1.7; color: #555555;">JDS will be inclusive by default. We are committed to meeting a high standard of accessibility. The application will feature high-contrast colors, a keyboard-first navigation model, and proper labels for all controls to ensure compatibility with screen readers and other assistive technologies. Custom accessibility add-ons and further enhancements will be an ongoing priority. (REQ 63)</p>
+                </div>
+            
+                <div id="nongoals" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">19.0 What We Are Not Building (v1.0)</h2>
+                    <p style="font-size: 18px; line-height: 1.7; color: #333333;">To maintain focus and deliver a polished v1.0, the following features are explicitly out of scope for the initial release:</p>
+                    <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                        <li><strong>Network Share Crawling:</strong> JDS will focus exclusively on local and directly-attached drives. Indexing of network shares introduces significant security and performance complexities that will be addressed in a future version. (REQ 58.1)</li>
+                        <li><strong>Multi-User / Enterprise Features:</strong> JDS is a single-user, personal product in v1.0. It will not include features like multi-tenant databases, enterprise-grade Data Loss Prevention (DLP), or forced user account logins.</li>
+                        <li><strong>LAN API / Device Pairing:</strong> The local API will not be exposed to the network, and there will be no features for pairing or syncing between multiple JDS instances in v1.0. (REQ 91)</li>
+                        <li><strong>Cloud Sync of Settings:</strong> While some settings may be portable, there will be no automatic cloud synchronization of settings or profiles between different machines. (REQ 43)</li>
+                    </ul>
+                </div>
+
+                 <div id="roadmap" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">20.0 Future Roadmap</h2>
+                    <p style="font-size: 18px; line-height: 1.7; color: #333333;">While this document focuses on v1.0, our vision for JDS extends far beyond the initial release. The following are key areas of exploration for future versions:</p>
+                    <ul style="list-style-type: disc; padding-left: 20px; font-size: 16px; line-height: 1.7; color: #555555;">
+                        <li><strong>Cross-Platform Support:</strong> Bringing the JDS experience to macOS.</li>
+                        <li><strong>Secure Network Indexing:</strong> Intelligently and securely indexing content on network-attached storage (NAS) and other local network shares.</li>
+                        <li><strong>CLI / PowerShell Integration:</strong> Providing a powerful command-line interface for advanced users and automation enthusiasts. (REQ 80)</li>
+                        <li><strong>Labs Program:</strong> Introducing an in-app "Labs" section where users can opt-in to test experimental features before they are officially released. (REQ 83)</li>
+                        <li><strong>Deeper OS Integration:</strong> Exploring even deeper integrations with the Windows operating system, such as providing JDS-powered results directly within the Start Menu search.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="part5" style="page-break-before: always; padding-top: 50px; page-break-after: always;">
+                <h1 style="color: #333333; font-size: 32px; text-align: center; border-bottom: 2px solid #DDDDDD; padding-bottom: 20px;">Appendices</h1>
+                 <div id="glossary" style="page-break-after: always;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">Appendix A: Glossary of Terms</h2>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">BYOK (Bring Your Own Key):</strong> An access model where the user provides their own API key for a third-party service, allowing the application to act on their behalf without handling billing or credentials directly.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">Embedding:</strong> A numerical representation (a vector of numbers) of a piece of content's meaning. AI models create embeddings to translate complex data like text or images into a format that computers can easily compare. This is the core technology behind semantic search.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">Idempotent:</strong> An operation that produces the same result whether it is performed once or multiple times. In JDS, this means re-analyzing a video with the same settings won't duplicate work or change the outcome.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">Local-First:</strong> An architectural principle where the application's primary functions operate entirely on the user's device, without needing to send data to a remote server. This is the cornerstone of a privacy-first design.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">Multimodal:</strong> The ability for an AI system to understand and process information from multiple types of data (modalities) at once, such as text, images, and audio.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">OCR (Optical Character Recognition):</strong> The technology used to extract text from images, such as scanned documents or photos of a whiteboard.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">Semantic Search:</strong> A search technique that aims to understand the intent and contextual meaning of a query, rather than just matching keywords. It's the difference between searching for "car" and understanding that a query about "automobiles" is highly relevant.</p>
+                    <p style="font-size: 16px; line-height: 1.7; color: #333333;"><strong style="font-size: 18px;">Throttling:</strong> The process of dynamically limiting the amount of system resources (like CPU or disk I/O) that a background process can use, to ensure it doesn't interfere with the user's active tasks.</p>
+                 </div>
+                 <div id="matrix" style="page-break-before: always; padding-top: 50px;">
+                    <h2 style="color: #0066FF; font-size: 28px; margin-top: 50px;">Appendix B: Detailed Requirements Matrix</h2>
+                    <p style="font-size: 16px; line-height: 1.6; text-align: center; color: #555555; max-width: 700px; margin: 20px auto 40px auto;">This section provides a quick reference, summarizing the key functional decisions derived from the initial requirements gathering.</p>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed;">
+                        <tr style="background-color: #f0f0f0; text-align: left;">
+                            <th style="padding: 8px; border: 1px solid #DDDDDD; width: 10%;">REQ ID</th>
+                            <th style="padding: 8px; border: 1px solid #DDDDDD; width: 45%;">Requirement Summary</th>
+                            <th style="padding: 8px; border: 1px solid #DDDDDD; width: 45%;">v1.0 Implementation Decision</th>
+                        </tr>
+                        <tr><td>Q1</td><td>Execution model & cloud usage</td><td>Local-first by default. Optional BYOK for cloud models.</td></tr>
+                        <tr><td>Q2</td><td>Content types support</td><td>Full multimodal (docs, images, video, audio).</td></tr>
+                        <tr><td>Q3</td><td>Initial index scope</td><td>Baseline index of all files (metadata, hashes).</td></tr>
+                        <tr><td>Q4</td><td>Processing strategy</td><td>Tiered multi-pass; hot folders first, refine on idle.</td></tr>
+                        <tr><td>Q5</td><td>Visibility during indexing</td><td>Stealth mode: redact paths/names until Private profile unlocked.</td></tr>
+                        <tr><td>Q6</td><td>Face features privacy</td><td>On-device only with per-profile controls.</td></tr>
+                        <tr><td>Q7</td><td>Profiles/modes plan</td><td>Presets (Personal/Work/Guest) + unlimited custom.</td></tr>
+                        <tr><td>Q8</td><td>Result ranking default</td><td>Balanced (semantic, lexical, recency).</td></tr>
+                        <tr><td>Q9</td><td>Duplicate/overlap coverage</td><td>Exact, near-dupe, and subset/overlap.</td></tr>
+                        <tr><td>Q10</td><td>Default dedupe strictness</td><td>Balanced, with Advanced sliders.</td></tr>
+                        <tr><td>Q11</td><td>Video keyframes strategy</td><td>Adaptive: 4s baseline, refine to 2s when idle.</td></tr>
+                        <tr><td>Q12</td><td>Extracted text storage</td><td>Embeddings + short snippets by default.</td></tr>
+                        <tr><td>Q13</td><td>Index eviction policy</td><td>Priority + LRU (pin Libraries).</td></tr>
+                        <tr><td>Q14</td><td>Storage layout across drives</td><td>Shard across user-chosen drives; live migration supported.</td></tr>
+                        <tr><td>Q15</td><td>Index size caps</td><td>Per-drive % of used space + global cap.</td></tr>
+                        <tr><td>Q16</td><td>Encryption approach</td><td>DPAPI by default; optional passphrase per profile.</td></tr>
+                        <tr><td>Q17</td><td>Cloud budgets & onboarding</td><td>User-defined caps per provider; can skip during setup.</td></tr>
+                        <tr><td>Q18</td><td>Cloud routing default</td><td>Smart-blend (local first, then preferred cloud).</td></tr>
+                        <tr><td>Q19</td><td>Faces visibility per mode</td><td>Labels ON by default; Cluster-only/Off available.</td></tr>
+                        <tr><td>Q20</td><td>UI layout baseline</td><td>Visual-first tabs (All, Docs, Media, etc.).</td></tr>
+                        <tr><td>Q21</td><td>App invocation surfaces</td><td>Global hotkey overlay + system tray icon.</td></tr>
+                        <tr><td>Q22</td><td>Telemetry defaults</td><td>Opt-in for anonymous usage + crash reports.</td></tr>
+                        <tr><td>Q23</td><td>Packaging/installer approach</td><td>MSIX for service + UI application.</td></tr>
+                        <tr><td>Q24</td><td>Default global hotkey</td><td>Ctrl+Shift+Space (user-configurable).</td></tr>
+                        <tr><td>Q25</td><td>Custom hotkeys</td><td>Supported.</td></tr>
+                        <tr><td>Q26</td><td>Advanced encryption detail</td><td>Per-profile passphrase lock (optional).</td></tr>
+                        <tr><td>Q27</td><td>Custom dup thresholds</td><td>Exposed in Advanced settings.</td></tr>
+                        <tr><td>Q28</td><td>Ranking controls</td><td>Advanced slider for strictness/recency.</td></tr>
+                        <tr><td>Q29</td><td>Cloud budgets UX copy</td><td>User sets caps, can skip; gentle reminders.</td></tr>
+                        <tr><td>Q30</td><td>Video processing cadence</td><td>Baseline quickly, refine when idle; checkpointed.</td></tr>
+                        <tr><td>Q31</td><td>Profiles & face label groups</td><td>Groups (Family/Colleagues); per-profile visibility toggles.</td></tr>
+                        <tr><td>Q32</td><td>Baseline vs full indexing</td><td>Tiered (Baseline everywhere; deep passes scheduled/idle).</td></tr>
+                        <tr><td>Q33</td><td>Snippets vs embeddings</td><td>Embeddings + short snippets by default.</td></tr>
+                        <tr><td>Q34</td><td>Final eviction default</td><td>Priority + LRU (pin Libraries).</td></tr>
+                        <tr><td>Q35</td><td>Heavy jobs schedule</td><td>Custom windows (default Nightly 1-6am).</td></tr>
+                        <tr><td>Q36</td><td>Disk I/O throttling</td><td>Custom (default 100 MB/s), auto-tune, battery-aware.</td></tr>
+                        <tr><td>Q37</td><td>Privacy Lock style</td><td>Full Lock default; per-profile timers available.</td></tr>
+                        <tr><td>Q38</td><td>Code intelligence level</td><td>Full (embeddings, symbols, cross-repo analysis).</td></tr>
+                        <tr><td>Q39</td><td>Explorer integration depth</td><td>Right-click actions + preview pane integration.</td></tr>
+                        <tr><td>Q39.1</td><td>Menu implementation</td><td>Modern Win11 COM shell extension.</td></tr>
+                        <tr><td>Q40</td><td>Unlock Privacy Lock method</td><td>Windows Hello preferred, fallback to App PIN.</td></tr>
+                        <tr><td>Q41</td><td>Startup behavior</td><td>Service at boot; no tray icon by default; hotkey enabled.</td></tr>
+                        <tr><td>Q42</td><td>Reports & notifications</td><td>Weekly summary + realtime alerts, customizable.</td></tr>
+                        <tr><td>Q42.1</td><td>Weekly summary time</td><td>Sunday 6:00 PM (local time).</td></tr>
+                        <tr><td>Q43</td><td>Settings sync scope</td><td>Out of scope for v1.0.</td></tr>
+                        <tr><td>Q44</td><td>Archives handling (.zip/.rar)</td><td>On-demand deep index; 'Always' mode optional.</td></tr>
+                        <tr><td>Q45</td><td>Retention on file delete</td><td>Mirror filesystem with 7-day undo.</td></tr>
+                        <tr><td>Q46</td><td>Where do alerts appear?</td><td>Windows toasts + in-app notification center.</td></tr>
+                        <tr><td>Q47</td><td>Search syntax power</td><td>Natural language with optional operators.</td></tr>
+                        <tr><td>Q48</td><td>Theme default & options</td><td>Follow Windows theme by default; custom controls available.</td></tr>
+                        <tr><td>Q49</td><td>UI languages at launch</td><td>English only for v1.0.</td></tr>
+                        <tr><td>Q50</td><td>Actions from results</td><td>Full ops: preview, copy/move/rename/tag, delete, etc.</td></tr>
+                        <tr><td>Q51</td><td>Tag/note storage</td><td>Internal DB + embed in file metadata (e.g., XMP) where safe.</td></tr>
+                        <tr><td>Q52</td><td>Tag/note on read-only files</td><td>Internal DB only.</td></tr>
+                        <tr><td>Q53</td><td>Auto-tags scope</td><td>All content, per-profile toggles, confidence slider.</td></tr>
+                        <tr><td>Q54</td><td>Onboarding depth</td><td>Guided (user can choose Express or Custom).</td></tr>
+                        <tr><td>Q55</td><td>Duplicate display default</td><td>Smart grouping (master + exact/near/subset tabs).</td></tr>
+                        <tr><td>Q56</td><td>Search history policy</td><td>30-day history + Incognito mode.</td></tr>
+                        <tr><td>Q57</td><td>Incognito strictness</td><td>Balanced: no history, temporary caches cleared on exit.</td></tr>
+                        <tr><td>Q58</td><td>Windows service account</td><td>Dedicated low-privilege service account.</td></tr>
+                        <tr><td>Q58.1</td><td>Network share auth</td><td>Out of scope for v1.0.</td></tr>
+                        <tr><td>Q59</td><td>Sensitive content handling</td><td>Detect & redact snippets; block cloud routing.</td></tr>
+                        <tr><td>Q60</td><td>AI answer panel default</td><td>Always on (toggle available).</td></tr>
+                        <tr><td>Q61</td><td>Update channel</td><td>Stable + optional Beta channel.</td></tr>
+                        <tr><td>Q61.1</td><td>Update install behavior</td><td>Auto when idle; advanced scheduling available.</td></tr>
+                        <tr><td>Q62</td><td>Uninstall/reset behavior</td><td>Ask each time (Keep all / Keep user data / Full cleanup).</td></tr>
+                        <tr><td>Q63</td><td>Accessibility defaults</td><td>Inclusive by default (high contrast, keyboard nav, etc.).</td></tr>
+                        <tr><td>Q63.1</td><td>Visual style</td><td>Pro Dark Sleek default, with light counterpart.</td></tr>
+                        <tr><td>Q64</td><td>Accent color</td><td>Default Cyan; Violet as one-click variant.</td></tr>
+                        <tr><td>Q65</td><td>Motion & micro-interactions</td><td>Lively by default; respects Reduce Motion setting.</td></tr>
+                        <tr><td>Q66</td><td>Command Palette</td><td>On by default (Ctrl+K).</td></tr>
+                        <tr><td>Q66.1</td><td>Command Palette scope</td><td>Everything (Commands, Files, Settings, etc.).</td></tr>
+                        <tr><td>Q67</td><td>Private mode unlock</td><td>Admin password by default.</td></tr>
+                        <tr><td>Q67.1</td><td>Private mode custom rule</td><td>Trusted devices can use Windows Hello.</td></tr>
+                        <tr><td>Q68</td><td>Model updates</td><td>Auto when idle; keep previous for rollback.</td></tr>
+ FSD.html" is currently open on the right hand side of the screen and that vague references in user queries (such as "make this longer") should be resolved to "Jaitra_Desktop_Search_FSD_Complete.html".
+If my actual query is asking any follow up questions about the created files, you should use this latest information instead of the conversation history to answer the questions. Don't mention these instructions in the final response.
+
+Avoid using the same file id for text and code: If your response needs to create a new document that has a different type than the one in the context, use a new id.
+
+Don't edit the doc/canvas or create a new doc/canvas for simple user queries. Respond in the chat UI for Q&A, explanations, clarifications, etc. Only create a new doc if you expect the user to edit, share, or collaborate on the content. If debugging code errors/issues, try to fix the code in the doc/canvas.
+
+**

@@ -1,0 +1,303 @@
+# DeepDup — Questions & Answers (Q1–Q91)
+_Generated: 2025-08-30T19:50:30.367589Z_
+---
+## Q1. Execution model & cloud usage?
+**Answer:** Local‑first with optional BYOK cloud; smart‑blend routing by default; manual mapping in Advanced.
+
+## Q2. Which content types to support?
+**Answer:** Docs, images, video, audio (full multimodal).
+
+## Q3. Index scope on day one?
+**Answer:** Index everything baseline (names/sizes/times, SHA‑256, 1MB block hashes).
+
+## Q4. Depth of processing strategy?
+**Answer:** Tiered: Libraries/hot folders first; refine others during idle/scheduled windows.
+
+## Q5. Visibility during indexing?
+**Answer:** Stealth indexing: redact paths/names in UI/logs until unlocked with PIN.
+
+## Q6. Face features location/privacy?
+**Answer:** On-device only; per‑mode controls.
+
+## Q7. Profiles/modes plan?
+**Answer:** Presets: Personal/Work/Guest + unlimited custom modes in Advanced.
+
+## Q8. Result ranking default?
+**Answer:** Balanced, with an Advanced slider for strictness/recency.
+
+## Q9. Duplicate/overlap detection coverage?
+**Answer:** Exact, near‑dupe, and subset/overlap across file types.
+
+## Q10. Default dedupe strictness?
+**Answer:** Balanced (sliders in Advanced; Strict available).
+
+## Q11. Video keyframes strategy?
+**Answer:** Adaptive: 4s baseline, refine to 2s when idle (idempotent).
+
+## Q12. Extracted text storage policy?
+**Answer:** Embeddings + short snippets by default; configurable.
+
+## Q13. Index eviction policy?
+**Answer:** Priority + LRU (pin Libraries; evict others first).
+
+## Q14. Storage layout across drives?
+**Answer:** Shard across user‑chosen drives; live migration supported.
+
+## Q15. Index size caps?
+**Answer:** Per‑drive % of used + % of indexed data, with a global cap & ≥20% free floor.
+
+## Q16. Encryption approach?
+**Answer:** Hybrid: DPAPI by default; optional passphrase per collection (Advanced).
+
+## Q17. Cloud budgets & onboarding?
+**Answer:** Caps per provider/feature; can skip onboarding; reminders on login.
+
+## Q18. Cloud routing default?
+**Answer:** Smart‑blend (local → preferred provider → fallback under budgets).
+
+## Q19. Faces visibility per mode?
+**Answer:** Labels ON by default; Cluster‑only/Off available per mode.
+
+## Q20. UI layout baseline?
+**Answer:** Visual‑first: tabs for All / Docs / Media / People / Code; hybrid previews.
+
+## Q21. App invocation surfaces?
+**Answer:** Global hotkey overlay + tray icon (Ctrl+Shift+Space default).
+
+## Q22. Telemetry defaults?
+**Answer:** Opt‑in anonymous usage + crash reports; toggle anytime.
+
+## Q23. Packaging/installer approach?
+**Answer:** MSI service + tray; future CLI possible.
+
+## Q24. Default global hotkey?
+**Answer:** Ctrl+Shift+Space (user‑configurable).
+
+## Q25. Custom hotkeys?
+**Answer:** Allowed; defaults remain as above.
+
+## Q26. Advanced encryption detail?
+**Answer:** Per‑collection passphrase lock (optional).
+
+## Q27. Custom dup thresholds?
+**Answer:** Exposed in Advanced; Balanced default.
+
+## Q28. Ranking controls?
+**Answer:** Advanced slider; Balanced by default.
+
+## Q29. Cloud budgets UX copy?
+**Answer:** User sets caps, can skip; gentle reminders; per‑provider limits.
+
+## Q30. Video processing cadence?
+**Answer:** Baseline quickly, then refine when idle; checkpointed.
+
+## Q31. Profiles & face label groups?
+**Answer:** Groups (Family/Friends/Partners/Colleagues/Clients/Unknown); per‑mode visibility toggles.
+
+## Q32. Baseline vs full indexing?
+**Answer:** Tiered (Baseline everywhere; deep passes scheduled/idle).
+
+## Q33. Snippets vs embeddings defaults?
+**Answer:** Embeddings + short snippets by default; configurable.
+
+## Q34. Final eviction default?
+**Answer:** Priority + LRU (pin Libraries).
+
+## Q35. Default schedule for heavy jobs (OCR/ASR/video refine)?
+**Answer:** D — Custom windows (default Nightly 1–6am).
+
+## Q36. Disk I/O throttling?
+**Answer:** E — Custom (default 100 MB/s). Auto‑tune by drive type + battery‑aware.
+
+## Q37. Privacy Lock style?
+**Answer:** D + A — Custom with Full Lock default; per‑mode timers.
+
+## Q38. Code intelligence level?
+**Answer:** D — Full (code embeddings, symbols/x‑refs, cross‑repo diff/dup, code Q&A).
+
+## Q39. Explorer integration depth?
+**Answer:** C — Right‑click actions + preview. Dedicated “DeepDup ▸” submenu.
+
+## Q39.1. Menu implementation?
+**Answer:** B — Modern Win11 COM shell extension (fallback to legacy cascade).
+
+## Q40. Unlock Privacy Lock method?
+**Answer:** C — Windows Hello preferred, fallback App PIN.
+
+## Q41. Startup behavior?
+**Answer:** C — Service at boot (no tray); hotkey overlay. Admin Lock to stop/disable.
+
+## Q42. Reports & notifications cadence?
+**Answer:** C + D — Weekly summary + realtime alerts, customizable.
+
+## Q42.1. Weekly summary time?
+**Answer:** C — Sunday 6:00 PM (local).
+
+## Q43. Settings sync scope?
+**Answer:** D — Extended (settings + models cache); secrets re‑enter per machine.
+
+## Q44. Archives handling (.zip/.7z/.rar)?
+**Answer:** C with option D — On‑demand deep index; Always mode optional; encrypted zips prompt for password.
+
+## Q45. Retention of extracted data when file deleted?
+**Answer:** A — Mirror filesystem (purge) with 7‑day undo; Grace/Custom in Advanced.
+
+## Q46. Where do alerts appear?
+**Answer:** C — Windows toasts + in‑app feed.
+
+## Q47. Search syntax power?
+**Answer:** Natural language with optional operators; full query language in Advanced.
+
+## Q48. Theme default & options?
+**Answer:** A + D — Follow Windows by default; Custom theme controls (base, accent, density).
+
+## Q49. UI languages at launch?
+**Answer:** A — English only (packs later).
+
+## Q50. Actions allowed from results?
+**Answer:** C — Full ops: preview, copy/move/rename/tag, delete to Bin, hardlinks, batch.
+
+## Q51. Where to store tags & notes?
+**Answer:** C — Internal DB + embed where safe (XMP/custom props).
+
+## Q52. If file is read‑only/placeholder (tags/notes)?
+**Answer:** A default (internal‑only), C in Advanced (central sidecar vault).
+
+## Q53. Auto‑tags (AI‑suggested) scope?
+**Answer:** C — All content (docs + media), per‑mode toggles & confidence slider.
+
+## Q54. Onboarding depth?
+**Answer:** B — Guided (first screen lets user choose style).
+
+## Q55. Duplicate display default?
+**Answer:** D — Smart grouping (master + exact/near/subset tabs) with toggle to A/B/C.
+
+## Q56. Search history policy?
+**Answer:** B — 30‑day history + Incognito; D (custom retention) in Advanced.
+
+## Q57. Incognito strictness?
+**Answer:** A — Balanced (no history; don’t persist new artifacts during session).
+
+## Q58. Windows service account?
+**Answer:** B — Dedicated service account (starts at boot).
+
+## Q58.1. Network share authentication?
+**Answer:** D — Hybrid: pass‑through after logon → fall back to stored per‑share creds.
+
+## Q59. Sensitive content handling in previews/cloud?
+**Answer:** C — Detect & redact; block cloud routing for those passages.
+
+## Q60. AI answer panel default?
+**Answer:** D — Always on (toggle available).
+
+## Q61. Update channel?
+**Answer:** C + D — Stable + optional Beta; install behavior customizable.
+
+## Q61.1. Install apply behavior?
+**Answer:** A + D — Auto when idle; Advanced conditions/schedule available.
+
+## Q62. Uninstall/reset behavior?
+**Answer:** D — Ask each time (Keep all / Keep user data / Full cleanup). Show what you’ll lose; export option.
+
+## Q63. Accessibility defaults?
+**Answer:** A + D — Inclusive by default + custom add‑ons.
+
+## Q63.1. Visual style (fonts/colors vibe)?
+**Answer:** D — Pro Dark Sleek, auto light counterpart, comfy spacing.
+
+## Q64. Accent color?
+**Answer:** A/B — Default Cyan; Violet as one‑click variant.
+
+## Q65. Motion & micro‑interactions?
+**Answer:** C + D — Lively by default; Advanced tuning; respects Reduce Motion.
+
+## Q66. Command Palette enablement?
+**Answer:** A + D — On by default; customizable in Advanced.
+
+## Q66.1. Command Palette hotkey & scope?
+**Answer:** C — Ctrl+K; Everything (Commands, Files, Settings, Modes, Recent, Actions).
+
+## Q67. Private mode unlock baseline?
+**Answer:** B + D — Admin password; custom policy applies.
+
+## Q67.1. Private mode custom rule?
+**Answer:** B — Trusted devices allow Windows Hello; others require Admin password.
+
+## Q68. Model updates (embeddings/LLM/OCR/ASR)?
+**Answer:** A — Auto when idle; keep previous for rollback.
+
+## Q69. Performance courtesy during games/calls/presentations?
+**Answer:** C + D — Detect & reduce to trickle; custom triggers; service stays background/low priority.
+
+## Q70. Home dashboard default?
+**Answer:** D — Overview by default with tabs for Media and Cleanup (profile‑scoped).
+
+## Q71. Suggestions under search bar?
+**Answer:** C — Smart suggestions (profile‑aware).
+
+## Q72. Saved searches / Smart folders?
+**Answer:** D — Smart folders + automations.
+
+## Q73. Default automations for smart folders?
+**Answer:** D — Reports + auto‑tag (threshold) + dupe triage (always preview before destructive).
+
+## Q74. Auto‑tag confidence threshold?
+**Answer:** B + D — Balanced; threshold = 0.75 (customizable).
+
+## Q75. Default smart folders to create?
+**Answer:** A + C — Essentials (Recents, Duplicates, Large files, Photos needs‑label) + Cleanup (by type, near‑dupes, old downloads, big archives).
+
+## Q76. Definition of a “run” for progress bars?
+**Answer:** Each pass (Baseline, Quick, Deep, Refine) with per‑drive progress.
+
+## Q77. Citations behavior by default?
+**Answer:** D — Always show, but per‑profile toggle to On‑demand/Confidence‑aware.
+
+## Q77.1. Citation display style?
+**Answer:** B — Right‑side Sources panel (compact source cards).
+
+## Q78. Face labeling day‑to‑day?
+**Answer:** A — Auto‑suggest + quick review; accept/skip is profile‑aware.
+
+## Q79. Export & sharing options?
+**Answer:** D — CSV/JSON lists, shareable ZIP + HTML viewer, HTML/PDF reports (respect Privacy Lock).
+
+## Q80. CLI/PowerShell support at launch?
+**Answer:** E — Hybrid planned post‑launch (not day‑1).
+
+## Q81. Diagnostics/support bundle?
+**Answer:** A — On‑demand only; estimate size & choose save location; optional ZIP password.
+
+## Q82. Operators help surface?
+**Answer:** D — Cheat‑sheet overlay (`?`) + optional mini query‑builder under search.
+
+## Q83. Labs/Beta features toggle?
+**Answer:** D — Enable Labs switch; some experiments require Admin password (e.g., LAN API).
+
+## Q84. Cloud placeholders (OneDrive/Dropbox online‑only)?
+**Answer:** C — Smart prompt to fetch when a top match; optional idle prefetch rules.
+
+## Q85. External/removable drives default?
+**Answer:** B + D — Ask on mount + custom USB/NAS rules.
+
+## Q85.1. Keep recommended USB/NAS defaults?
+**Answer:** A — Yes (USB cap 5% used, purge 14d; NAS cap 8% used or 50 GB, purge 30d).
+
+## Q86. Localhost API surface in v1?
+**Answer:** B (Standard) by default; C (Full) available in Advanced.
+
+## Q87. API authentication for writes?
+**Answer:** D — Hybrid: 15‑min session tokens; optional API keys in Advanced.
+
+## Q88. Search bar Enter behavior?
+**Answer:** B — Run search and focus results list (answer panel visible).
+
+## Q89. Sensitive media previews default?
+**Answer:** B + D — Detect & blur by default; Strict in Private requires Privacy Lock to reveal.
+
+## Q90. Index maintenance (VACUUM/compact)?
+**Answer:** A + C + D — Auto weekly when idle (≤10 min), prompt if bloat >10%, Advanced cadence.
+
+## Q91. LAN API pairing in v1?
+**Answer:** A — Off (no LAN pairing in v1).
+

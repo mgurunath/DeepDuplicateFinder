@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+	</PropertyGroup>
+
+	<!-- Exclude JDS source files from direct compilation — we reference Jds.Core as a project -->
+	<ItemGroup>
+		<Compile Remove="JDS\**" />
+		<Content Remove="JDS\**" />
+		<EmbeddedResource Remove="JDS\**" />
+		<None Remove="JDS\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- JDS Core library (intelligence, content analysis, privacy, cloud routing) -->
+		<ProjectReference Include="JDS\Jds.Core\Jds.core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Windows Service hosting extension -->
+		<PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.0" />
+		<!-- Storage + micro-ORM -->
+		<PackageReference Include="Microsoft.Data.Sqlite.Core" Version="9.0.9" />
+		<PackageReference Include="Dapper" Version="2.1.35" />
+		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.1" />
+	</ItemGroup>
+
+</Project>

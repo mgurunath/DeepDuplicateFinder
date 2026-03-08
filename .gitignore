@@ -1,0 +1,86 @@
+# ── .NET / C# ──────────────────────────────────────────
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.DotSettings.user
+
+# NuGet
+packages/
+*.nupkg
+project.lock.json
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+bld/
+[Bb]in/
+[Oo]bj/
+
+# ── Node / WebUI ──────────────────────────────────────
+node_modules/
+dist/
+.vite/
+*.local
+
+# ── IDE / Editors ─────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Claude / AI tooling ──────────────────────────────
+.claude/
+
+# ── Temp / archives / large binaries ─────────────────
+*.7z
+*.zip
+*.rar
+*.tar.gz
+*.exe
+*.dll
+*.pdb
+nul
+
+# ── Database files (can be huge) ─────────────────────
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ── Large generated images ───────────────────────────
+Gemini_Generated_Image_*
+
+# ── JDS backup / source code dumps ───────────────────
+DeepDupService/JDS_Sourcecode_backup/
+DeepDupService/JDS/
+DeepDupService/FSD v1.1/
+DeepDupService/FSD v1.2/
+
+# ── Large design docs (keep PDFs only) ───────────────
+*.docx
+
+# ── Lovable prototype files (not part of project) ────
+lovable_app.js
+lovable_bundle.js
+lovable_preview.png
+lovable_styles.css
+
+# ── Scripts / temp ───────────────────────────────────
+check_crash.ps1
+Splash.mepj
+
+# ── Misc ──────────────────────────────────────────────
+*.log
+*.tmp
+*.bak

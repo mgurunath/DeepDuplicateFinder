@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepSearch &mdash; Low-Level Design Document</title>
+  <style>
+    body {
+      background-color: #FFFFFF;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      color: #333333;
+      padding: 50px 40px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    h1 {
+      color: #333333;
+      font-size: 32px;
+      text-align: center;
+      border-bottom: 2px solid #DDDDDD;
+      padding-bottom: 20px;
+    }
+    h2 {
+      color: #0066FF;
+      font-size: 24px;
+      margin-top: 40px;
+    }
+    h3 {
+      color: #333333;
+      font-size: 20px;
+      margin-top: 25px;
+    }
+    h4 {
+      color: #333333;
+      font-size: 17px;
+      margin-top: 20px;
+    }
+    p, li {
+      font-size: 16px;
+      line-height: 1.7;
+      color: #333333;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 15px 0;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #DDDDDD;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f8f9fa;
+      font-weight: 600;
+    }
+    hr {
+      border: 0;
+      height: 1px;
+      background-color: #DDDDDD;
+      margin-top: 50px;
+      margin-bottom: 30px;
+    }
+    .accent {
+      border-left: 4px solid #0066FF;
+      padding-left: 15px;
+      margin: 15px 0;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      overflow-x: auto;
+      border: 1px solid #DDDDDD;
+      line-height: 1.5;
+    }
+    code {
+      background-color: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+    }
+    pre code {
+      background-color: transparent;
+      padding: 0;
+    }
+    .footer {
+      text-align: center;
+      color: #777777;
+      font-size: 14px;
+      margin-top: 60px;
+      padding-top: 20px;
+      border-top: 1px solid #DDDDDD;
+    }
+    ul { padding-left: 25px; }
+    ol { padding-left: 25px; }
+    .ascii-diagram {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.3;
+      white-space: pre;
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #DDDDDD;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div style="text-align: center; margin-bottom: 50px;">
+    <img src="../JaitraLabs.png" alt="Jaitra Labs" style="max-width: 250px;">
+  </div>
+
+  <h1>DeepSearch &mdash; Low-Level Design Document</h1>
+
+  <!-- ============================================================ -->
+  <!-- 1. DOCUMENT CONTROL                                           -->
+  <!-- ============================================================ -->
+  <h2>1. Document Control</h2>
+
+  <table>
+    <tr><th style="width:180px;">Property</th><th>Value</th></tr>
+    <tr><td>Project</td><td>DeepSearch</td></tr>
+    <tr><td>Document Type</td><td>Low-Level Design (LLD)</td></tr>
+    <tr><td>Version</td><td>1.0</td></tr>
+    <tr><td>Date</td><td>2026-03-08</td></tr>
+    <tr><td>Author</td><td>JaitraLabs Engineering</td></tr>
+    <tr><td>License</td><td>Apache License 2.0</td></tr>
+    <tr><td>Copyright</td><td>&copy; 2026 JaitraLabs</td></tr>
+    <tr><td>Classification</td><td>Internal / Audit-Ready</td></tr>
+  </table>
+
+  <table>
+    <tr><th>Revision</th><th>Date</th><th>Author</th><th>Description</th></tr>
+    <tr><td>1.0</td><td>2026-03-08</td><td>JaitraLabs Engineering</td><td>Initial LLD release</td></tr>
+  </table>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 2. INTRODUCTION & SCOPE                                       -->
+  <!-- ============================================================ -->
+  <h2>2. Introduction &amp; Scope</h2>
+
+  <h3>2.1 Purpose</h3>
+  <p>This Low-Level Design (LLD) document provides a detailed technical specification of the DeepSearch system, covering class-level designs, database schemas, API contracts, algorithms, P/Invoke interop, UI component internals, state machines, error handling, and interaction sequences. It is intended for developers, code reviewers, and auditors.</p>
+
+  <h3>2.2 System Architecture Overview</h3>
+  <div class="accent">
+    <p>DeepSearch is a two-process desktop application for Windows:</p>
+    <ul>
+      <li><strong>DeepDupService</strong> &mdash; An ASP.NET Core background service running on <code>http://127.0.0.1:5178</code>. Hosts the SQLite database, the 5-pass scan engine, the LLM intelligence layer, and the REST API.</li>
+      <li><strong>DeepDuplicateFinder</strong> &mdash; A WinUI 3 desktop application providing the system tray icon, the global hotkey overlay window, and an embedded WebView2 hosting a React (Vite) single-page application.</li>
+    </ul>
+  </div>
+
+  <h3>2.3 Scope</h3>
+  <p>This document covers the following components in detail:</p>
+  <ul>
+    <li>IndexWorker, Store, CpuGovernor, ServiceClient classes</li>
+    <li>Complete SQLite database schema (all tables and indexes)</li>
+    <li>All 50+ REST API endpoints</li>
+    <li>Scan pipeline, search, and scheduling algorithms</li>
+    <li>Win32 P/Invoke specifications</li>
+    <li>WinUI overlay and WebUI React component internals</li>
+    <li>State machines, error handling, and sequence diagrams</li>
+  </ul>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 3. CLASS DESIGNS                                               -->
+  <!-- ============================================================ -->
+  <h2>3. Class Designs</h2>
+
+  <!-- 3.1 IndexWorker -->
+  <h3>3.1 IndexWorker</h3>
+
+  <p>File: <code>DeepDupService/IndexWorker.cs</code></p>
+  <p>Inherits: <code>BackgroundService</code> (hosted service lifecycle managed by the ASP.NET Core host).</p>
+
+  <h4>3.1.1 Fields</h4>
+  <pre><code>private readonly ILogger&lt;IndexWorker&gt; _log;
+private readonly ServiceConfig _cfg;
+private readonly Store _store;
+private readonly Hashing _hash;
+private readonly CpuGovernor _cpu;
+private readonly SystemSignals _sig;
+private readonly TieredIndexConfig _tiered;
+private readonly ContentAnalyzer _contentAnalyzer;
+private readonly NearDuplicateDetector _nearDupeDetector;
+private readonly AdaptiveIntelligence _adaptive;
+
+private readonly ConcurrentQueue&lt;string&gt; _queue = new();
+private const int MaxWatcherQueueSize = 100_000;
+private readonly List&lt;FileSystemWatcher&gt; _watchers = new();
+
+private CancellationTokenSource? _scanCts;
+private readonly ManualResetEventSlim _scanRequested = new(false);
+
+private volatile int _runtimeCpuMax;      // 0 = use config default
+private ScanOptions _currentScanOptions = new();
+private volatile bool _includeHiddenFiles = false;
+private volatile int _scanConcurrency = 4;
+
+public SchedulerState CurrentSchedulerState { get; private set; }
+  = SchedulerState.Idle;
+
+// Watcher metrics
+private long _rawEventsObserved;
+private long _eventsQueued;
+private long _eventsProcessed;
+private long _eventsDropped;</code></pre>
+
+  <h4>3.1.2 SchedulerState Enum (9 values)</h4>
+  <pre><code>public enum SchedulerState
+{
+    Idle,               // No scan active, no monitoring
+    Running,            // Active scan in progress, full throughput
+    LowImpact,          // Scanning with reduced throughput (user active)
+    CourtesyPaused,     // Paused because fullscreen app detected
+    BatteryProtected,   // Paused because device is on battery power
+    Paused,             // User-initiated pause via /api/scan/stop
+    Deferred,           // Outside scheduled scan window (1am-6am)
+    Monitoring,         // Scan complete, FileSystemWatchers active
+    Error               // Unrecoverable scan error encountered
+}</code></pre>
+
+  <table>
+    <tr><th>State</th><th>Description</th><th>Entry Trigger</th></tr>
+    <tr><td><code>Idle</code></td><td>Initial state. No work occurring.</td><td>Startup, before first scan request.</td></tr>
+    <tr><td><code>Running</code></td><td>Full-speed scan (CPU cap permitting).</td><td><code>RequestScan()</code> called; deferred window elapsed.</td></tr>
+    <tr><td><code>LowImpact</code></td><td>Reduced throughput&mdash;user is actively using the machine but not in fullscreen.</td><td>CPU governor detects <code>!IsUserIdle</code>.</td></tr>
+    <tr><td><code>CourtesyPaused</code></td><td>Indexing paused because a fullscreen application is in the foreground.</td><td><code>cpuStatus.FullscreenDetected == true</code>.</td></tr>
+    <tr><td><code>BatteryProtected</code></td><td>Indexing suspended to conserve battery on laptops.</td><td><code>IsOnBattery()</code> returns true via P/Invoke.</td></tr>
+    <tr><td><code>Paused</code></td><td>User explicitly stopped the scan.</td><td><code>RequestStop()</code> called.</td></tr>
+    <tr><td><code>Deferred</code></td><td>Scan is postponed because current hour is outside the configured window.</td><td><code>IsDeferredTime()</code> returns true (outside 1am&ndash;6am).</td></tr>
+    <tr><td><code>Monitoring</code></td><td>Scan complete; FileSystemWatcher instances observe changes.</td><td>All 5 passes finish; watchers are set up.</td></tr>
+    <tr><td><code>Error</code></td><td>An unrecoverable error halted the scan.</td><td>Exception propagates from ExecuteAsync catch block.</td></tr>
+  </table>
+
+  <h4>3.1.3 ExecuteAsync Flow</h4>
+  <div class="accent">
+    <p>The main background service loop:</p>
+  </div>
+  <ol>
+    <li><code>await Task.Yield()</code> &mdash; yields immediately so the ASP.NET Core web host can finish startup and begin serving API requests.</li>
+    <li><code>await _store.Init()</code> &mdash; initializes the SQLite schema.</li>
+    <li><code>SetLowPriority()</code> &mdash; sets the process to below-normal priority.</li>
+    <li><strong>Auto-discovery:</strong> If no roots are configured in the DB or config, iterates <code>TieredIndexConfig.LibraryPaths</code> (Documents, Pictures, Videos, Music, Desktop, Downloads) and registers them as roots with <code>UpsertFolderCoverage</code>.</li>
+    <li>Loads roots from DB, sets up FileSystemWatchers.</li>
+    <li>Enters a loop: waits on <code>_scanRequested</code> (a <code>ManualResetEventSlim</code>), then runs the 5-pass scan pipeline.</li>
+    <li>On scan completion, transitions to <code>SchedulerState.Monitoring</code>.</li>
+    <li>On error, transitions to <code>SchedulerState.Error</code>.</li>
+  </ol>
+
+  <h4>3.1.4 RequestScan / RequestStop</h4>
+  <pre><code>public void RequestScan(ScanOptions? options = null)
+{
+    _currentScanOptions = options ?? new ScanOptions();
+    _scanRequested.Set();
+}
+
+public void RequestStop()
+{
+    CurrentSchedulerState = SchedulerState.Paused;
+    _scanCts?.Cancel();
+}</code></pre>
+
+  <h4>3.1.5 Auto-Discovery Logic</h4>
+  <pre><code>var existingRoots = await _store.GetRoots();
+if (existingRoots.Count == 0
+    &amp;&amp; (_cfg.Roots == null || _cfg.Roots.Count == 0))
+{
+    var disabledPaths = await _store.GetDisabledFolderPaths();
+    foreach (var lib in TieredIndexConfig.LibraryPaths)
+    {
+        if (!Directory.Exists(lib)) continue;
+        var canonical = Path.GetFullPath(lib);
+        if (disabledPaths.Any(d =&gt; string.Equals(
+            d, canonical, StringComparison.OrdinalIgnoreCase)))
+            continue;
+        await _store.AddRoot(canonical);
+        await _store.UpsertFolderCoverage(
+            canonical, Path.GetFileName(canonical), 1, "auto");
+    }
+}</code></pre>
+
+  <h4>3.1.6 NormalizePath</h4>
+  <pre><code>private static string NormalizePath(string p) =&gt;
+    Path.GetFullPath(p)
+        .TrimEnd(Path.DirectorySeparatorChar)
+        .ToUpperInvariant();</code></pre>
+  <p>Produces a canonical, case-insensitive, trailing-separator-free representation of a path. Used by <code>AttributeToRoot</code> for directory-boundary matching.</p>
+
+  <h4>3.1.7 AttributeToRoot</h4>
+  <pre><code>private static string? AttributeToRoot(
+    string filePath, List&lt;string&gt; roots)
+{
+    var normalized = NormalizePath(filePath);
+    string? bestMatch = null;
+    int bestLen = 0;
+    foreach (var root in roots)
+    {
+        var normRoot = NormalizePath(root);
+        if ((normalized.StartsWith(normRoot
+            + Path.DirectorySeparatorChar.ToString().ToUpperInvariant())
+            || normalized == normRoot)
+            &amp;&amp; normRoot.Length &gt; bestLen)
+        {
+            bestMatch = root;
+            bestLen = normRoot.Length;
+        }
+    }
+    return bestMatch;
+}</code></pre>
+  <p>Determines which configured root folder a given file path belongs to, using longest-prefix matching with directory-boundary awareness (the separator character prevents <code>C:\Users</code> from falsely matching <code>C:\Users2</code>).</p>
+
+  <h4>3.1.8 UpdateCpuCap</h4>
+  <pre><code>public void UpdateCpuCap(int newMax)
+{
+    _runtimeCpuMax = Math.Clamp(newMax, 5, 95);
+    _scanConcurrency = newMax switch
+    {
+        &lt;= 25 =&gt; 2,
+        &lt;= 50 =&gt; 4,
+        &lt;= 75 =&gt; 8,
+        _ =&gt; 16
+    };
+}</code></pre>
+
+  <!-- 3.2 Store -->
+  <h3>3.2 Store Class</h3>
+  <p>File: <code>DeepDupService/Store.cs</code></p>
+  <p>Provides all database access through Dapper, using WAL-mode SQLite with a 30-second busy timeout.</p>
+
+  <h4>3.2.1 Connection Management</h4>
+  <pre><code>private readonly string _dbPath =
+    Path.Combine(AppContext.BaseDirectory, "deepdup.db");
+
+private SqliteConnection Open()
+{
+    var conn = new SqliteConnection(
+        $"Data Source={_dbPath};Mode=ReadWriteCreate");
+    conn.Open();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = "PRAGMA busy_timeout=30000";
+    cmd.ExecuteNonQuery();
+    return conn;
+}</code></pre>
+  <p>Key design decisions: no <code>Cache=Shared</code> (avoids SQLITE_LOCKED Error 6); WAL mode for concurrent reads/writes; 30s busy timeout prevents SQLITE_BUSY Error 5.</p>
+
+  <h4>3.2.2 Key Methods</h4>
+
+  <p><strong>UpsertFolderCoverage</strong> &mdash; Conflict-safe upsert that never resets user state:</p>
+  <pre><code>public async Task UpsertFolderCoverage(
+    string path, string displayName, int stage,
+    string source = "auto")
+{
+    await db.ExecuteAsync("""
+        INSERT INTO folder_coverage(path, display_name, stage, source)
+        VALUES($path, $displayName, $stage, $source)
+        ON CONFLICT(path) DO UPDATE SET
+            display_name = $displayName,
+            stage = CASE WHEN user_disabled = 0
+                    THEN $stage ELSE stage END
+    """, new { path, displayName, stage, source });
+}</code></pre>
+
+  <p><strong>UpdateFolderCounts</strong>:</p>
+  <pre><code>public async Task UpdateFolderCounts(
+    string path, int filesTotal, int filesIndexed,
+    int filesHashed, long sizeBytes)
+{
+    await db.ExecuteAsync("""
+        UPDATE folder_coverage SET
+            files_total = $filesTotal,
+            files_indexed = $filesIndexed,
+            files_hashed = $filesHashed,
+            size_total_bytes = $sizeBytes
+        WHERE path = $path
+    """, new { path, filesTotal, filesIndexed,
+               filesHashed, sizeBytes });
+}</code></pre>
+
+  <p><strong>SetFolderError</strong>:</p>
+  <pre><code>public async Task SetFolderError(string path, string errorMessage)
+{
+    await db.ExecuteAsync(
+        "UPDATE folder_coverage SET status = 'error', " +
+        "last_error = $err WHERE path = $path",
+        new { path, err = errorMessage });
+}</code></pre>
+
+  <p><strong>SetFolderScanComplete</strong>:</p>
+  <pre><code>public async Task SetFolderScanComplete(string path)
+{
+    await db.ExecuteAsync("""
+        UPDATE folder_coverage SET
+            status = 'monitored',
+            last_scan_utc = $now
+        WHERE path = $path
+    """, new { path, now = DateTime.UtcNow.ToString("o") });
+}</code></pre>
+
+  <p><strong>GetCoverageSummary</strong>:</p>
+  <pre><code>public async Task&lt;object&gt; GetCoverageSummary()
+{
+    var row = await db.QueryFirstOrDefaultAsync("""
+        SELECT
+          COUNT(*) AS totalFolders,
+          SUM(CASE WHEN status = 'monitored'
+              THEN 1 ELSE 0 END) AS monitoredCount,
+          SUM(CASE WHEN status IN ('cataloging','hashing')
+              THEN 1 ELSE 0 END) AS inProgressCount,
+          SUM(CASE WHEN status = 'pending'
+              THEN 1 ELSE 0 END) AS pendingCount,
+          SUM(CASE WHEN status = 'deferred'
+              THEN 1 ELSE 0 END) AS deferredCount,
+          SUM(files_total) AS totalFiles,
+          SUM(files_indexed) AS indexedFiles,
+          SUM(files_hashed) AS hashedFiles,
+          SUM(size_total_bytes) AS totalSizeBytes
+        FROM folder_coverage
+        WHERE user_disabled = 0
+    """);
+    return row;
+}</code></pre>
+
+  <p><strong>QueryExactDuplicateGroups</strong> &mdash; Two-phase query for efficiency:</p>
+  <ol>
+    <li>Step 1: Fast aggregate using covering index (no GROUP_CONCAT):</li>
+  </ol>
+  <pre><code>SELECT sha256, COUNT(*) AS cnt,
+       MIN(size) AS size, MIN(ext) AS ext
+FROM files WHERE sha256 != '' AND sha256 IS NOT NULL
+GROUP BY sha256 HAVING COUNT(*) &gt;= @m
+ORDER BY MIN(size) * (COUNT(*) - 1) DESC
+LIMIT 500</code></pre>
+  <ol start="2">
+    <li>Step 2: Batch-fetch paths using a temp table for the 500 sha256 values:</li>
+  </ol>
+  <pre><code>CREATE TEMP TABLE _dupe_shas(sha TEXT PRIMARY KEY);
+-- Insert all sha256 values...
+SELECT f.sha256, f.path
+FROM files f
+JOIN _dupe_shas d ON d.sha = f.sha256
+ORDER BY f.sha256, f.mtime ASC;
+DROP TABLE IF EXISTS _dupe_shas;</code></pre>
+
+  <p><strong>SearchByName</strong>: Performs <code>LIKE</code> matching on both <code>name</code> and <code>path</code> columns, plus FTS5 content search via the <code>file_content</code> virtual table.</p>
+
+  <!-- 3.3 CpuGovernor -->
+  <h3>3.3 CpuGovernor</h3>
+  <p>A singleton service that governs scan intensity based on system conditions.</p>
+
+  <h4>3.3.1 CPU Cap</h4>
+  <p>The effective CPU cap is derived from the <code>_runtimeCpuMax</code> field (set via <code>/api/settings/cpu</code>). Concurrency scaling:</p>
+  <table>
+    <tr><th>CPU Cap Range</th><th>Thread Count</th></tr>
+    <tr><td>5% &ndash; 25%</td><td>2</td></tr>
+    <tr><td>26% &ndash; 50%</td><td>4</td></tr>
+    <tr><td>51% &ndash; 75%</td><td>8</td></tr>
+    <tr><td>76% &ndash; 95%</td><td>16</td></tr>
+  </table>
+
+  <h4>3.3.2 Fullscreen Detection</h4>
+  <p>When <code>CourtesyMode</code> is enabled and fullscreen is detected, the scheduler transitions to <code>CourtesyPaused</code>. The detection uses Win32 foreground-window analysis.</p>
+
+  <h4>3.3.3 Idle Detection</h4>
+  <p>User idle time (keyboard/mouse inactivity) is tracked. When idle exceeds the threshold, the scan runs at full speed. When the user is active, the scan drops to <code>LowImpact</code> mode.</p>
+
+  <h4>3.3.4 GetStatus Method</h4>
+  <p>Returns a status object containing: <code>CourtesyEnabled</code>, <code>State</code>, <code>EffectiveCpuCap</code>, <code>ConfiguredCpuCap</code>, <code>UserIdleSeconds</code>, <code>IdleThreshold</code>, <code>IsUserIdle</code>, <code>FullscreenDetected</code>.</p>
+
+  <!-- 3.4 ServiceClient -->
+  <h3>3.4 ServiceClient</h3>
+  <p>File: <code>DeepDuplicateFinder/ServiceClient.cs</code></p>
+  <p>A WinUI-side HTTP client wrapping all REST API calls to the backend service.</p>
+
+  <pre><code>public sealed class ServiceClient : IDisposable
+{
+    private readonly HttpClient _http;
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    public event Action&lt;string&gt;? OnError;
+
+    public ServiceClient(string baseUrl = "http://127.0.0.1:5178")
+    {
+        _http = new HttpClient
+        {
+            BaseAddress = new Uri(baseUrl),
+            Timeout = TimeSpan.FromSeconds(60)
+        };
+    }
+}</code></pre>
+
+  <h4>Key Methods</h4>
+  <table>
+    <tr><th>Method</th><th>HTTP Call</th><th>Return Type</th></tr>
+    <tr><td><code>IsHealthyAsync()</code></td><td>GET /api/health</td><td><code>bool</code></td></tr>
+    <tr><td><code>GetProgressAsync()</code></td><td>GET /api/progress</td><td><code>ProgressDto?</code></td></tr>
+    <tr><td><code>GetStatsAsync()</code></td><td>GET /api/stats</td><td><code>StatsDto?</code></td></tr>
+    <tr><td><code>GetExactDupesAsync()</code></td><td>GET /api/dupes/exact</td><td><code>List&lt;ExactDupeGroupDto&gt;</code></td></tr>
+    <tr><td><code>SearchAsync(query)</code></td><td>GET /api/search?q=...</td><td><code>List&lt;SearchResultDto&gt;</code></td></tr>
+    <tr><td><code>StartScanAsync()</code></td><td>POST /api/scan/start</td><td><code>bool</code></td></tr>
+    <tr><td><code>DeleteDuplicatesAsync()</code></td><td>POST /api/dupes/delete-selected</td><td><code>BulkDeleteResultDto?</code></td></tr>
+  </table>
+
+  <p><strong>Error handling pattern:</strong> Every method wraps the HTTP call in a try-catch. On failure, it invokes <code>OnError?.Invoke(message)</code> and returns a default value (null, false, or empty list).</p>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 4. DATABASE SCHEMA                                            -->
+  <!-- ============================================================ -->
+  <h2>4. Database Schema</h2>
+
+  <p>Database engine: SQLite 3 with WAL journal mode. File location: <code>{AppContext.BaseDirectory}/deepdup.db</code>.</p>
+  <p>Pragma configuration applied at each connection open:</p>
+  <pre><code>PRAGMA journal_mode=WAL;
+PRAGMA synchronous=NORMAL;
+PRAGMA busy_timeout=30000;</code></pre>
+
+  <h3>4.1 files</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS files(
+    id     INTEGER PRIMARY KEY,
+    path   TEXT UNIQUE,
+    name   TEXT,
+    size   INTEGER,
+    mtime  INTEGER,
+    sha256 TEXT,
+    ext    TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_files_sha       ON files(sha256);
+CREATE INDEX IF NOT EXISTS idx_files_ext       ON files(ext);
+CREATE INDEX IF NOT EXISTS idx_files_name      ON files(name);
+CREATE INDEX IF NOT EXISTS idx_files_size      ON files(size);
+CREATE INDEX IF NOT EXISTS idx_files_sha_mtime ON files(sha256, mtime);
+CREATE INDEX IF NOT EXISTS idx_files_mtime     ON files(mtime);
+CREATE INDEX IF NOT EXISTS idx_files_path      ON files(path);
+-- Covering index for exact duplicate query
+CREATE INDEX IF NOT EXISTS idx_files_sha_cover
+    ON files(sha256, size, ext, path)
+    WHERE sha256 != '';</code></pre>
+
+  <h3>4.2 blocks</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS blocks(
+    file_id     INTEGER,
+    block_index INTEGER,
+    block_hash  TEXT,
+    block_size  INTEGER,
+    PRIMARY KEY(file_id, block_index)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blocks_hash ON blocks(block_hash);</code></pre>
+
+  <h3>4.3 roots</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS roots(
+    id   INTEGER PRIMARY KEY,
+    path TEXT UNIQUE
+);</code></pre>
+
+  <h3>4.4 scan_runs</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS scan_runs(
+    id              INTEGER PRIMARY KEY,
+    started_at      TEXT,
+    completed_at    TEXT,
+    files_scanned   INTEGER DEFAULT 0,
+    files_hashed    INTEGER DEFAULT 0,
+    errors          INTEGER DEFAULT 0
+);</code></pre>
+
+  <h3>4.5 settings</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS settings(
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);</code></pre>
+
+  <h3>4.6 folder_coverage</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS folder_coverage(
+    id               INTEGER PRIMARY KEY,
+    path             TEXT UNIQUE,
+    display_name     TEXT,
+    stage            INTEGER DEFAULT 1,
+    status           TEXT DEFAULT 'pending',
+    source           TEXT DEFAULT 'auto',
+    files_total      INTEGER DEFAULT 0,
+    files_indexed    INTEGER DEFAULT 0,
+    files_hashed     INTEGER DEFAULT 0,
+    size_total_bytes INTEGER DEFAULT 0,
+    last_scan_utc    TEXT,
+    monitoring       INTEGER DEFAULT 1,
+    user_disabled    INTEGER DEFAULT 0,
+    last_error       TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_fc_status ON folder_coverage(status);
+CREATE INDEX IF NOT EXISTS idx_fc_stage  ON folder_coverage(stage);</code></pre>
+
+  <h3>4.7 near_duplicate_groups / near_duplicate_members</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS near_duplicate_groups(
+    id              INTEGER PRIMARY KEY,
+    content_type    TEXT NOT NULL,
+    created_utc     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS near_duplicate_members(
+    group_id    INTEGER NOT NULL,
+    path        TEXT NOT NULL,
+    similarity  REAL NOT NULL,
+    PRIMARY KEY(group_id, path),
+    FOREIGN KEY(group_id) REFERENCES near_duplicate_groups(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_near_dup_members_group
+    ON near_duplicate_members(group_id);</code></pre>
+
+  <h3>4.8 perceptual_hashes</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS perceptual_hashes(
+    file_id     INTEGER PRIMARY KEY,
+    path        TEXT NOT NULL,
+    phash       TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_phash ON perceptual_hashes(phash);</code></pre>
+
+  <h3>4.9 video_frame_hashes</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS video_frame_hashes(
+    file_id     INTEGER NOT NULL,
+    frame_index INTEGER NOT NULL,
+    phash       TEXT NOT NULL,
+    PRIMARY KEY(file_id, frame_index)
+);
+
+CREATE INDEX IF NOT EXISTS idx_vfh_phash ON video_frame_hashes(phash);
+CREATE INDEX IF NOT EXISTS idx_vfh_file  ON video_frame_hashes(file_id);</code></pre>
+
+  <h3>4.10 file_content (FTS5)</h3>
+  <pre><code>CREATE VIRTUAL TABLE IF NOT EXISTS file_content USING fts5(
+    file_id UNINDEXED,
+    path    UNINDEXED,
+    name,
+    content,
+    tokenize='porter unicode61'
+);</code></pre>
+
+  <h3>4.11 LLM Tables</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS llm_models(
+    id              INTEGER PRIMARY KEY,
+    name            TEXT NOT NULL UNIQUE,
+    source          TEXT NOT NULL,
+    quantization    TEXT,
+    context_length  INTEGER DEFAULT 4096,
+    size_bytes      INTEGER,
+    last_verified   TEXT,
+    is_default      INTEGER DEFAULT 0,
+    tier            TEXT
+);
+
+CREATE TABLE IF NOT EXISTS llm_usage(
+    id          INTEGER PRIMARY KEY,
+    timestamp   TEXT NOT NULL,
+    provider    TEXT NOT NULL,
+    model       TEXT,
+    action      TEXT NOT NULL,
+    tokens_in   INTEGER DEFAULT 0,
+    tokens_out  INTEGER DEFAULT 0,
+    cost        REAL DEFAULT 0,
+    elapsed_ms  INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS llm_cache(
+    content_hash TEXT NOT NULL,
+    action       TEXT NOT NULL,
+    result_json  TEXT NOT NULL,
+    created_utc  TEXT NOT NULL,
+    expires_utc  TEXT,
+    PRIMARY KEY(content_hash, action)
+);
+
+CREATE TABLE IF NOT EXISTS intelligence_insights(
+    id          INTEGER PRIMARY KEY,
+    type        TEXT NOT NULL,
+    target_hash TEXT,
+    content     TEXT NOT NULL,
+    created_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS insights_cache(
+    id              INTEGER PRIMARY KEY CHECK(id = 1),
+    data_json       TEXT NOT NULL,
+    file_count      INTEGER NOT NULL,
+    hashed_count    INTEGER NOT NULL,
+    dupe_groups     INTEGER NOT NULL,
+    created_utc     TEXT NOT NULL
+);</code></pre>
+
+  <h3>4.12 Gamification Tables</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS player_profile(
+    id              INTEGER PRIMARY KEY CHECK(id = 1),
+    total_xp        INTEGER DEFAULT 0,
+    level           INTEGER DEFAULT 1,
+    title           TEXT DEFAULT 'Explorer',
+    current_streak  INTEGER DEFAULT 0,
+    longest_streak  INTEGER DEFAULT 0,
+    last_active     TEXT,
+    scans_completed INTEGER DEFAULT 0,
+    dupes_cleaned   INTEGER DEFAULT 0,
+    space_reclaimed INTEGER DEFAULT 0,
+    ai_queries      INTEGER DEFAULT 0,
+    created_utc     TEXT NOT NULL,
+    updated_utc     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS xp_log(
+    id          INTEGER PRIMARY KEY,
+    xp_amount   INTEGER NOT NULL,
+    action      TEXT NOT NULL,
+    reason      TEXT,
+    created_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS achievements(
+    id              TEXT PRIMARY KEY,
+    name            TEXT NOT NULL,
+    description     TEXT NOT NULL,
+    icon            TEXT DEFAULT '&#11088;',
+    xp_reward       INTEGER DEFAULT 0,
+    category        TEXT DEFAULT 'general',
+    unlocked        INTEGER DEFAULT 0,
+    unlocked_utc    TEXT,
+    progress        INTEGER DEFAULT 0,
+    target          INTEGER DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS missions(
+    id              TEXT PRIMARY KEY,
+    name            TEXT NOT NULL,
+    description     TEXT NOT NULL,
+    xp_reward       INTEGER NOT NULL,
+    type            TEXT DEFAULT 'daily',
+    action_type     TEXT NOT NULL,
+    target_count    INTEGER DEFAULT 1,
+    current_count   INTEGER DEFAULT 0,
+    completed       INTEGER DEFAULT 0,
+    expires_utc     TEXT,
+    created_utc     TEXT NOT NULL
+);</code></pre>
+
+  <h3>4.13 Adaptive Intelligence Tables</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS ux_telemetry(
+    id          INTEGER PRIMARY KEY,
+    kind        TEXT NOT NULL,
+    target      TEXT NOT NULL,
+    duration_ms REAL,
+    count       INTEGER,
+    detail      TEXT,
+    timestamp   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS adaptive_insights(
+    id          INTEGER PRIMARY KEY,
+    category    TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    description TEXT NOT NULL,
+    auto_action TEXT,
+    severity    TEXT DEFAULT 'info',
+    created_utc TEXT NOT NULL
+);</code></pre>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 5. API ENDPOINT SPECIFICATIONS                                -->
+  <!-- ============================================================ -->
+  <h2>5. API Endpoint Specifications</h2>
+
+  <p>Base URL: <code>http://127.0.0.1:5178/api</code>. CORS: all origins, methods, and headers allowed. All request/response bodies are JSON.</p>
+
+  <!-- Health -->
+  <h3>5.1 Health &amp; Diagnostics</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/health</code></td><td>Returns <code>{ ok: true, version: "2.0.0" }</code></td></tr>
+    <tr><td>GET</td><td><code>/api/diagnostics</code></td><td>Service uptime, memory, threads, DB size, throughput</td></tr>
+    <tr><td>GET</td><td><code>/api/diagnostics/estimate</code></td><td>Estimated scan time and file count</td></tr>
+  </table>
+
+  <!-- Progress / Stats -->
+  <h3>5.2 Progress &amp; Statistics</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/progress</code></td><td>Scan state: isRunning, phase, filesScanned, filesHashed, schedulerState, courtesy info</td></tr>
+    <tr><td>GET</td><td><code>/api/stats</code></td><td>Aggregate statistics from Store.Stats()</td></tr>
+    <tr><td>GET</td><td><code>/api/stats/types</code></td><td>File type breakdown (ext, count, totalSize)</td></tr>
+  </table>
+
+  <!-- Scan Control -->
+  <h3>5.3 Scan Control</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Request Body</th><th>Description</th></tr>
+    <tr><td>POST</td><td><code>/api/scan/start</code></td><td><code>{ deepScan?, skipSmallFiles? }</code></td><td>Triggers scan via <code>IndexWorker.RequestScan()</code></td></tr>
+    <tr><td>POST</td><td><code>/api/scan/stop</code></td><td>&mdash;</td><td>Cancels scan via <code>IndexWorker.RequestStop()</code></td></tr>
+    <tr><td>POST</td><td><code>/api/scan/prune</code></td><td>&mdash;</td><td>Removes stale DB entries (max 10,000)</td></tr>
+    <tr><td>GET</td><td><code>/api/scan/history</code></td><td>&mdash;</td><td>Returns recent scan runs (limit 1&ndash;100, default 20)</td></tr>
+  </table>
+
+  <!-- Folders -->
+  <h3>5.4 Folders (Watched Roots)</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Request Body</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/folders</code></td><td>&mdash;</td><td>List all watched root paths</td></tr>
+    <tr><td>POST</td><td><code>/api/folders/add</code></td><td><code>{ path }</code></td><td>Add folder; validates directory exists; upserts coverage</td></tr>
+    <tr><td>POST</td><td><code>/api/folders/remove</code></td><td><code>{ path }</code></td><td>Remove folder; sets <code>user_disabled = 1</code> in coverage</td></tr>
+  </table>
+
+  <!-- Coverage -->
+  <h3>5.5 Folder Coverage</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Request Body</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/coverage</code></td><td>&mdash;</td><td>All folder coverage rows (not user-disabled)</td></tr>
+    <tr><td>GET</td><td><code>/api/coverage/summary</code></td><td>&mdash;</td><td>Aggregate counts: totalFolders, monitored, inProgress, pending, deferred</td></tr>
+    <tr><td>POST</td><td><code>/api/coverage/defer</code></td><td><code>{ path }</code></td><td>Set folder status to 'deferred'</td></tr>
+    <tr><td>POST</td><td><code>/api/coverage/exclude</code></td><td><code>{ path }</code></td><td>Set user_disabled = 1</td></tr>
+    <tr><td>POST</td><td><code>/api/coverage/include</code></td><td><code>{ path }</code></td><td>Set user_disabled = 0, status = 'pending'</td></tr>
+  </table>
+
+  <!-- Settings -->
+  <h3>5.6 Settings</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Request Body</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/settings</code></td><td>&mdash;</td><td>Full settings object (cpuMaxPercent, roots, skipExtensions, deleteMode, etc.)</td></tr>
+    <tr><td>POST</td><td><code>/api/settings/cpu</code></td><td><code>{ maxPercent: 5-95 }</code></td><td>Updates CPU cap and scan concurrency</td></tr>
+    <tr><td>POST</td><td><code>/api/settings/delete-mode</code></td><td><code>{ mode: "recycle"|"permanent" }</code></td><td>Sets delete behaviour</td></tr>
+    <tr><td>POST</td><td><code>/api/settings/courtesy</code></td><td><code>{ enabled?, idleThresholdSeconds?, detectFullscreen? }</code></td><td>Courtesy mode settings</td></tr>
+    <tr><td>GET</td><td><code>/api/settings/courtesy</code></td><td>&mdash;</td><td>Current courtesy status</td></tr>
+    <tr><td>POST</td><td><code>/api/settings/hidden-files</code></td><td><code>{ include: bool }</code></td><td>Include/exclude hidden files from scan</td></tr>
+    <tr><td>GET</td><td><code>/api/settings/startup</code></td><td>&mdash;</td><td>Windows startup setting</td></tr>
+    <tr><td>POST</td><td><code>/api/settings/startup</code></td><td><code>{ enabled: bool }</code></td><td>Enable/disable Windows startup</td></tr>
+  </table>
+
+  <!-- Duplicates -->
+  <h3>5.7 Duplicates</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/dupes/exact?minCount=2</code></td><td>Exact duplicate groups (2-min cache). Ordered by wasted bytes.</td></tr>
+    <tr><td>GET</td><td><code>/api/dupes/exact/{sha256}</code></td><td>Detail for a single duplicate group</td></tr>
+    <tr><td>GET</td><td><code>/api/dupes/contains?minBlocks=2</code></td><td>Containment/subset duplicates via block hashes</td></tr>
+    <tr><td>GET</td><td><code>/api/dupes/near</code></td><td>Near-duplicate groups (perceptual hash based)</td></tr>
+    <tr><td>GET</td><td><code>/api/dupes/folders</code></td><td>Folder-level duplicates (3-min cache)</td></tr>
+    <tr><td>GET</td><td><code>/api/dupes/video-overlaps</code></td><td>Video overlap detection via frame hashes (5-min cache)</td></tr>
+    <tr><td>POST</td><td><code>/api/dupes/delete-selected</code></td><td>Bulk delete. Body: <code>{ keepPath, deletePaths[] }</code>. Validates keepPath not in deletePaths. Uses recycle/permanent based on settings.</td></tr>
+  </table>
+
+  <!-- Search -->
+  <h3>5.8 Search</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/search?q=...</code></td><td>Unified search: power operators, NL intent, FTS5 text</td></tr>
+    <tr><td>GET</td><td><code>/api/search/history?limit=20</code></td><td>Search history (stub)</td></tr>
+  </table>
+
+  <!-- Intelligence -->
+  <h3>5.9 Intelligence (AI)</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/intelligence/status</code></td><td>AI mode, active model, available models, usage</td></tr>
+    <tr><td>POST</td><td><code>/api/intelligence/mode</code></td><td>Set AI mode: LocalOnly, LocalPreferred, CloudPreferred, CloudOnly</td></tr>
+    <tr><td>GET</td><td><code>/api/intelligence/models</code></td><td>List LLM models</td></tr>
+    <tr><td>POST</td><td><code>/api/intelligence/model</code></td><td>Select active model by name</td></tr>
+    <tr><td>POST</td><td><code>/api/intelligence/explain-duplicates</code></td><td>LLM explains a duplicate group. Cached 7 days.</td></tr>
+    <tr><td>POST</td><td><code>/api/intelligence/query</code></td><td>Natural language file query. LLM converts to filter spec.</td></tr>
+    <tr><td>GET</td><td><code>/api/intelligence/recommendations</code></td><td>Deterministic + LLM-enhanced cleanup recommendations</td></tr>
+    <tr><td>GET</td><td><code>/api/intelligence/deep-insights</code></td><td>8-category insight cards (5-min memory cache, DB-persisted)</td></tr>
+    <tr><td>POST</td><td><code>/api/intelligence/delete-preflight</code></td><td>Risk assessment before delete. Body: <code>{ paths[] }</code></td></tr>
+  </table>
+
+  <!-- Gamification -->
+  <h3>5.10 Gamification</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/gamification/profile</code></td><td>XP, level, title, streaks, progress</td></tr>
+    <tr><td>GET</td><td><code>/api/gamification/achievements</code></td><td>All achievements with progress percentage</td></tr>
+    <tr><td>GET</td><td><code>/api/gamification/missions</code></td><td>Active daily/weekly missions</td></tr>
+    <tr><td>GET</td><td><code>/api/gamification/feed</code></td><td>Recent 30 XP events</td></tr>
+    <tr><td>POST</td><td><code>/api/gamification/event</code></td><td>Record event: scan_complete, dupe_cleanup, ai_query, review_dupes. Awards XP, checks achievements, progresses missions.</td></tr>
+  </table>
+
+  <!-- Privacy -->
+  <h3>5.11 Privacy &amp; Profiles</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>GET</td><td><code>/api/privacy/status</code></td><td>Lock state, stealth mode, auto-lock timeout</td></tr>
+    <tr><td>POST</td><td><code>/api/privacy/lock</code></td><td>Engage privacy lock</td></tr>
+    <tr><td>POST</td><td><code>/api/privacy/unlock</code></td><td>Unlock with PIN. 403 on failure.</td></tr>
+    <tr><td>POST</td><td><code>/api/privacy/set-pin</code></td><td>Set or change PIN (4+ digits)</td></tr>
+    <tr><td>POST</td><td><code>/api/privacy/settings</code></td><td>Update stealth mode, auto-lock timeout</td></tr>
+    <tr><td>GET</td><td><code>/api/profiles</code></td><td>List all profiles with active indicator</td></tr>
+    <tr><td>POST</td><td><code>/api/profiles/switch</code></td><td>Switch active profile by ID</td></tr>
+    <tr><td>POST</td><td><code>/api/profiles/create</code></td><td>Create custom profile</td></tr>
+    <tr><td>POST</td><td><code>/api/profiles/delete</code></td><td>Delete custom profile (preset protected)</td></tr>
+  </table>
+
+  <!-- Adaptive -->
+  <h3>5.12 Adaptive Intelligence &amp; Telemetry</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>POST</td><td><code>/api/telemetry</code></td><td>Ingest UX telemetry events (batched from frontend)</td></tr>
+    <tr><td>GET</td><td><code>/api/adaptive/insights</code></td><td>Current AI-generated adaptive insights</td></tr>
+    <tr><td>GET</td><td><code>/api/adaptive/summary</code></td><td>Current telemetry summary</td></tr>
+    <tr><td>GET</td><td><code>/api/adaptive/tune-state</code></td><td>Auto-tuning state</td></tr>
+    <tr><td>POST</td><td><code>/api/adaptive/analyze</code></td><td>Trigger immediate AI analysis</td></tr>
+    <tr><td>GET</td><td><code>/api/adaptive/history</code></td><td>Historical adaptive insights</td></tr>
+  </table>
+
+  <!-- File / Content / Storage / Misc -->
+  <h3>5.13 Files, Content, Storage &amp; Miscellaneous</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>POST</td><td><code>/api/files/delete</code></td><td>Delete a single file (recycle/permanent)</td></tr>
+    <tr><td>GET</td><td><code>/api/file/preview?path=...</code></td><td>Secure file preview (images as base64, text as content, binary as metadata only). Path-traversal protected.</td></tr>
+    <tr><td>GET</td><td><code>/api/watcher/status</code></td><td>FileSystemWatcher metrics</td></tr>
+    <tr><td>GET</td><td><code>/api/smart-folders</code></td><td>Smart folders (stub)</td></tr>
+    <tr><td>GET</td><td><code>/api/alerts</code></td><td>Alerts (stub)</td></tr>
+    <tr><td>POST</td><td><code>/api/alerts/read</code></td><td>Mark alert as read</td></tr>
+    <tr><td>GET</td><td><code>/api/storage/status</code></td><td>Drive info: totalBytes, usedBytes, freeBytes, driveType</td></tr>
+    <tr><td>GET</td><td><code>/api/content/categories</code></td><td>Content categories (Documents, Images, Videos, Audio, Archives, Other)</td></tr>
+    <tr><td>GET</td><td><code>/api/content/by-category</code></td><td>Files by category (stub)</td></tr>
+    <tr><td>GET</td><td><code>/api/cloud/status</code></td><td>Cloud sync status (stub)</td></tr>
+    <tr><td>GET</td><td><code>/api/tags?path=...</code></td><td>File tags (stub)</td></tr>
+    <tr><td>GET</td><td><code>/api/export/duplicates?format=csv|json</code></td><td>Export duplicate report</td></tr>
+    <tr><td>GET</td><td><code>/api/indexing/config</code></td><td>Indexing configuration (stub)</td></tr>
+    <tr><td>GET</td><td><code>/api/archive/inspect?path=...</code></td><td>Archive inspection (stub)</td></tr>
+  </table>
+
+  <h3>5.14 Error Handling Conventions</h3>
+  <div class="accent">
+    <p>All POST endpoints that accept a JSON body follow the <strong>ReadFromJsonAsync try/catch pattern</strong>:</p>
+  </div>
+  <pre><code>try { body = await ctx.Request.ReadFromJsonAsync&lt;T&gt;(); }
+catch { return Results.BadRequest(new { error = "Invalid request body" }); }</code></pre>
+  <p>This ensures malformed or non-JSON payloads always return a 400 Bad Request with a structured error object.</p>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 6. ALGORITHM DETAILS                                          -->
+  <!-- ============================================================ -->
+  <h2>6. Algorithm Details</h2>
+
+  <!-- 6.1 5-Pass Pipeline -->
+  <h3>6.1 Five-Pass Scan Pipeline</h3>
+
+  <h4>Pass 1: Incremental Catalog</h4>
+  <div class="accent">
+    <p>Goal: enumerate the filesystem and identify new/changed files without re-processing unchanged ones.</p>
+  </div>
+  <ol>
+    <li>Load all known <code>(path, mtime)</code> pairs from DB into a dictionary (<code>GetKnownFilesIndex()</code>).</li>
+    <li>Enumerate disk files across all roots using <code>EnumerateFilesSafe()</code> (recursive, skips reparse points, System Volume Information, $RECYCLE.BIN, .db files).</li>
+    <li>For each file: compare <code>LastWriteTimeUtc.Ticks</code> against the DB mtime. If unchanged, skip (key optimization: typically &lt;1% of files need processing on rescan).</li>
+    <li>New/changed files are pushed through a <code>Channel&lt;T&gt;</code> (bounded, 8000 capacity) to a DB writer consumer that batches upserts in groups of 2000.</li>
+    <li>Per-root file counts are tracked via <code>ConcurrentDictionary</code> and flushed to <code>folder_coverage</code> every 500 files.</li>
+    <li>After enumeration, stale DB entries (files no longer on disk) are pruned.</li>
+  </ol>
+
+  <h4>Pass 2: SHA-256 Hashing</h4>
+  <div class="accent">
+    <p>Goal: compute content hashes for new/changed files only.</p>
+  </div>
+  <ol>
+    <li>Query <code>GetUnhashedFiles(500_000)</code> to get files without a sha256 value.</li>
+    <li>Skip files already hashed whose mtime did not change.</li>
+    <li>Hash workers use a <code>SemaphoreSlim(ioConcurrency)</code> for parallel I/O, with concurrency scaled from CPU cap settings.</li>
+    <li>Every 50 files, the <strong>CPU Governor</strong> is checked:
+      <ul>
+        <li>If on battery: state &rarr; <code>BatteryProtected</code>, delay 5 seconds.</li>
+        <li>If fullscreen detected: state &rarr; <code>CourtesyPaused</code>.</li>
+        <li>If user active: state &rarr; <code>LowImpact</code>.</li>
+        <li>If user idle: state &rarr; <code>Running</code>.</li>
+      </ul>
+    </li>
+    <li>Hash results flow through a <code>Channel&lt;T&gt;</code> (bounded, 2000 capacity) to a DB writer batching 200 at a time.</li>
+    <li>Per-root hash counts are updated in <code>folder_coverage</code> after completion.</li>
+  </ol>
+
+  <h4>Pass 3: Content Extraction (Deep Scan)</h4>
+  <p>Only runs when <code>ScanOptions.DeepScan == true</code>. Uses <code>ContentAnalyzer</code> to extract text content from documents and index it in the FTS5 <code>file_content</code> table. Images are processed for perceptual hashes.</p>
+
+  <h4>Pass 4: Near-Duplicate Detection</h4>
+  <p>Uses <code>NearDuplicateDetector</code> to compare perceptual hashes (pHash) and group visually similar images. Results stored in <code>near_duplicate_groups</code> / <code>near_duplicate_members</code> tables.</p>
+
+  <h4>Pass 5: Containment Analysis</h4>
+  <p>Block-level hash comparison to identify files where one file's content is a subset of another (e.g., a short clip extracted from a longer video). Uses the <code>blocks</code> table.</p>
+
+  <!-- 6.2 Root Attribution -->
+  <h3>6.2 Root Attribution Algorithm</h3>
+  <div class="accent">
+    <p>Given a file path and a list of root folders, determine which root the file belongs to.</p>
+  </div>
+  <ol>
+    <li><strong>NormalizePath:</strong> <code>Path.GetFullPath(p).TrimEnd(separator).ToUpperInvariant()</code></li>
+    <li><strong>Directory-boundary match:</strong> For each root, check if the normalized file path starts with <code>normalizedRoot + "\"</code> (the separator prevents false prefix matches like <code>C:\Users</code> matching <code>C:\Users2</code>).</li>
+    <li><strong>Longest-root wins:</strong> Among all matching roots, select the one with the longest normalized path (most specific match).</li>
+  </ol>
+
+  <!-- 6.3 Batch Update -->
+  <h3>6.3 Batch Update Strategy</h3>
+  <p>Folder coverage counts are updated every 500 files during enumeration:</p>
+  <pre><code>if (Interlocked.Increment(ref rootUpdateCounter) % 500 == 0)
+{
+    foreach (var kvp in rootFileCounts)
+    {
+        var counts = kvp.Value;
+        await _store.UpdateFolderCounts(kvp.Key,
+            (int)counts.total, (int)counts.indexed,
+            0, counts.sizeBytes);
+    }
+}</code></pre>
+
+  <!-- 6.4 CPU Governor -->
+  <h3>6.4 CPU Governor Algorithm</h3>
+  <table>
+    <tr><th>Condition</th><th>Action</th><th>State</th></tr>
+    <tr><td>On battery (P/Invoke)</td><td>Delay 5 seconds</td><td>BatteryProtected</td></tr>
+    <tr><td>Fullscreen app detected</td><td>Pause scan loop</td><td>CourtesyPaused</td></tr>
+    <tr><td>User active (not idle)</td><td>Reduce concurrency</td><td>LowImpact</td></tr>
+    <tr><td>User idle</td><td>Full concurrency</td><td>Running</td></tr>
+  </table>
+  <p>The governor check runs every 50 files (not every file) to amortize the cost of system calls.</p>
+
+  <!-- 6.5 Deferred Scheduling -->
+  <h3>6.5 Deferred Scheduling</h3>
+  <pre><code>private bool IsDeferredTime()
+{
+    var scheduleMode = _store.GetSetting("scheduleMode")
+                             .GetAwaiter().GetResult();
+    if (scheduleMode != "scheduled") return false;
+
+    var hour = DateTime.Now.Hour;
+    // Scheduled window: 1am-6am
+    // Outside this window = deferred
+    return hour &lt; 1 || hour &gt;= 6;
+}</code></pre>
+  <p>When deferred, the scan loop polls every 60 seconds until the window opens:</p>
+  <pre><code>while (IsDeferredTime() &amp;&amp; !ct.IsCancellationRequested)
+{
+    await Task.Delay(60_000, ct);
+}</code></pre>
+
+  <!-- 6.6 Search Orchestrator -->
+  <h3>6.6 Search Orchestrator (WebUI)</h3>
+  <p>File: <code>WebUI/src/pages/SearchResults.jsx</code></p>
+  <p>Implements a 5-step search pipeline:</p>
+
+  <h4>Step 1: Parse</h4>
+  <p>Detect query mode using regex analysis:</p>
+  <ul>
+    <li><strong>Power operators:</strong> detected via <code>/(?:^|\s)(size:|ext:|type:|mtime:|path:)/i</code></li>
+    <li><strong>Natural language:</strong> detected via sentence starters (<code>where, what, which, find, show...</code>) or 2+ NL filler words (<code>my, are, is, the, from...</code>)</li>
+    <li><strong>Keywords:</strong> default fallback for simple text search</li>
+    <li><strong>Type intent:</strong> detects media type synonyms (e.g., "photos" &rarr; <code>images</code>, "songs" &rarr; <code>audio</code>)</li>
+  </ul>
+
+  <h4>Step 2: Execute (Parallel)</h4>
+  <pre><code>const textPromise = textQuery.length &gt; 0
+  ? api.search(textQuery).catch(() =&gt; [])
+  : Promise.resolve([]);
+const aiPromise = isPower
+  ? Promise.resolve(null)
+  : api.queryAI(q).catch(() =&gt; null);
+
+const [textRaw, aiResult] =
+  await Promise.all([textPromise, aiPromise]);</code></pre>
+  <p>For NL queries, keywords are extracted (stop words removed) for the text search fallback.</p>
+
+  <h4>Step 3: Merge &amp; Rank</h4>
+  <p>Scoring algorithm (per file):</p>
+  <table>
+    <tr><th>Factor</th><th>Score (NL Query)</th><th>Score (Keyword Query)</th></tr>
+    <tr><td>Keyword in filename</td><td>+500</td><td>+500</td></tr>
+    <tr><td>Keyword in path</td><td>+250</td><td>+250</td></tr>
+    <tr><td>Content snippet match</td><td>+100</td><td>+100</td></tr>
+    <tr><td>AI source</td><td>+2000</td><td>+5</td></tr>
+    <tr><td>Text source</td><td>+5</td><td>+10</td></tr>
+    <tr><td>Matches detected type intent</td><td>+300</td><td>+300</td></tr>
+  </table>
+  <p>Deduplication is by lowercase path. Results are sorted by score descending.</p>
+
+  <h4>Step 4: Client-Side Filtering</h4>
+  <p>Filter chips: All, Documents, Images, Videos, Archives, Large Files (&ge;100 MB). If a type intent was detected, the corresponding filter is auto-applied.</p>
+
+  <h4>Step 5: Incomplete Index Banner</h4>
+  <p>If <code>coverage.inProgressCount &gt; 0</code> or <code>coverage.pendingCount &gt; 0</code>, a warning banner is displayed indicating search results may be incomplete.</p>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 7. P/INVOKE SPECIFICATIONS                                    -->
+  <!-- ============================================================ -->
+  <h2>7. P/Invoke Specifications</h2>
+
+  <h3>7.1 Global Hotkey (user32.dll)</h3>
+  <pre><code>[DllImport("user32.dll")]
+static extern bool RegisterHotKey(
+    IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+[DllImport("user32.dll")]
+static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+private const int  HOTKEY_ID   = 0x1001;
+private const uint MOD_CONTROL = 0x0002;
+private const uint MOD_SHIFT   = 0x0004;
+private const uint VK_SPACE    = 0x20;</code></pre>
+  <p>Hotkey combination: <strong>Ctrl+Shift+Space</strong>. Registered via window subclassing (GWLP_WNDPROC) to receive <code>WM_HOTKEY</code> messages.</p>
+
+  <h3>7.2 Window Subclassing</h3>
+  <p>The WinUI 3 window's message pump is subclassed to intercept:</p>
+  <ul>
+    <li><code>WM_HOTKEY (0x0312)</code> &mdash; toggles the search overlay.</li>
+    <li><code>WM_TRAYICON (0x8001)</code> &mdash; handles tray icon interactions (double-click, right-click).</li>
+  </ul>
+  <pre><code>_wndProcDelegate = new WndProcDelegate(HotkeyWndProc);
+_prevWndProc = SetWindowLongPtr(hwnd, GWLP_WNDPROC,
+    Marshal.GetFunctionPointerForDelegate(_wndProcDelegate));
+
+private IntPtr HotkeyWndProc(IntPtr hWnd, uint msg,
+    IntPtr wParam, IntPtr lParam)
+{
+    if (msg == WM_HOTKEY &amp;&amp; wParam.ToInt32() == HOTKEY_ID)
+    {
+        DispatcherQueue?.TryEnqueue(() =&gt;
+        {
+            if (_isClosing) return;
+            ToggleSearchOverlay();
+        });
+    }
+    // ... handle WM_TRAYICON ...
+    return CallWindowProc(_prevWndProc, hWnd, msg, wParam, lParam);
+}</code></pre>
+
+  <h3>7.3 System Tray Icon (shell32.dll)</h3>
+  <pre><code>[DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+private static extern bool Shell_NotifyIcon(
+    uint dwMessage, ref NOTIFYICONDATA lpData);
+
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+private struct NOTIFYICONDATA
+{
+    public int cbSize;
+    public IntPtr hWnd;
+    public int uID;
+    public int uFlags;
+    public int uCallbackMessage;
+    public IntPtr hIcon;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+    public string szTip;
+    public int dwState;
+    public int dwStateMask;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+    public string szInfo;
+    public int uTimeoutOrVersion;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+    public string szInfoTitle;
+    public int dwInfoFlags;
+    public Guid guidItem;
+    public IntPtr hBalloonIcon;
+}</code></pre>
+  <p>Tray icon lifecycle:</p>
+  <table>
+    <tr><th>Operation</th><th>Constant</th><th>Value</th></tr>
+    <tr><td>Add icon</td><td><code>NIM_ADD</code></td><td>0x00</td></tr>
+    <tr><td>Modify icon</td><td><code>NIM_MODIFY</code></td><td>0x01</td></tr>
+    <tr><td>Delete icon</td><td><code>NIM_DELETE</code></td><td>0x02</td></tr>
+  </table>
+  <p>Flags: <code>NIF_MESSAGE (0x01) | NIF_ICON (0x02) | NIF_TIP (0x04)</code>. Callback message: <code>WM_TRAYICON = 0x8001</code>.</p>
+
+  <h4>Context Menu</h4>
+  <pre><code>AppendMenu(menu, MF_STRING, IDM_SHOW_OVERLAY,  "Show Search Overlay");
+AppendMenu(menu, MF_STRING, IDM_OPEN_DASHBOARD, "Open Dashboard");
+AppendMenu(menu, MF_SEPARATOR, 0, null);
+AppendMenu(menu, MF_STRING, IDM_PAUSE_INDEXING, "Pause Indexing");
+AppendMenu(menu, MF_SEPARATOR, 0, null);
+AppendMenu(menu, MF_STRING, IDM_EXIT,           "Exit");</code></pre>
+  <p>Menu item IDs: <code>IDM_SHOW_OVERLAY = 1001</code>, <code>IDM_OPEN_DASHBOARD = 1002</code>, <code>IDM_PAUSE_INDEXING = 1003</code>, <code>IDM_EXIT = 1004</code>.</p>
+
+  <h3>7.4 Battery Detection (kernel32.dll)</h3>
+  <pre><code>[DllImport("kernel32.dll")]
+private static extern bool GetSystemPowerStatus(
+    out SYSTEM_POWER_STATUS status);
+
+[StructLayout(LayoutKind.Sequential)]
+private struct SYSTEM_POWER_STATUS
+{
+    public byte ACLineStatus;       // 0=battery, 1=AC, 255=unknown
+    public byte BatteryFlag;
+    public byte BatteryLifePercent;
+    public byte SystemStatusFlag;
+    public int  BatteryLifeTime;
+    public int  BatteryFullLifeTime;
+}
+
+private static bool IsOnBattery()
+{
+    try
+    {
+        if (GetSystemPowerStatus(out var ps))
+            return ps.ACLineStatus == 0;
+    }
+    catch { }
+    return false;
+}</code></pre>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 8. UI COMPONENT DESIGN                                        -->
+  <!-- ============================================================ -->
+  <h2>8. UI Component Design</h2>
+
+  <!-- 8.1 SearchOverlayWindow -->
+  <h3>8.1 SearchOverlayWindow</h3>
+  <p>File: <code>DeepDuplicateFinder/SearchOverlayWindow.xaml.cs</code></p>
+  <p>A lightweight WinUI 3 window providing Spotlight-style system-wide search.</p>
+
+  <h4>8.1.1 Window Configuration</h4>
+  <ul>
+    <li>Size: 700 &times; 500 pixels</li>
+    <li>Position: horizontally centred, 20% from top of work area</li>
+    <li>Always on top, non-resizable, no min/max buttons, no title bar</li>
+    <li>Mica backdrop for translucent appearance</li>
+  </ul>
+
+  <h4>8.1.2 Show/Hide Lifecycle</h4>
+  <pre><code>public async void Show()
+{
+    Activate();
+    SearchBox.Text = "";
+    _results.Clear();
+    SearchBox.IsEnabled = true;
+    SearchBox.Focus(FocusState.Programmatic);
+    await CheckServiceHealth();
+    _statusTimer?.Start();
+    _ = UpdateSchedulerStatus();
+}
+
+public void Hide()
+{
+    _statusTimer?.Stop();
+    _appWindow?.Hide();
+}
+
+public void Toggle()
+{
+    if (_appWindow?.IsVisible == true) Hide();
+    else Show();
+}</code></pre>
+
+  <h4>8.1.3 Keyboard Handling</h4>
+  <table>
+    <tr><th>Key</th><th>Action</th></tr>
+    <tr><td>Escape</td><td>Hide overlay</td></tr>
+    <tr><td>Down Arrow</td><td>Move selection down in results list</td></tr>
+    <tr><td>Up Arrow</td><td>Move selection up in results list</td></tr>
+    <tr><td>Enter</td><td>Open selected file with shell execute</td></tr>
+    <tr><td>Ctrl+Enter</td><td>Reveal selected file in Explorer (<code>explorer.exe /select,"path"</code>)</td></tr>
+  </table>
+
+  <h4>8.1.4 Search Debounce (300ms)</h4>
+  <pre><code>private async void SearchBox_TextChanged(...)
+{
+    if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
+        return;
+
+    _debounce?.Cancel();
+    _debounce = new CancellationTokenSource();
+    var token = _debounce.Token;
+
+    await Task.Delay(300, token);
+    if (token.IsCancellationRequested) return;
+
+    // Execute search...
+    var results = await _svc.SearchAsync(query);
+    // Display up to 8 results
+    foreach (var r in results.Take(8)) { ... }
+}</code></pre>
+
+  <h4>8.1.5 Health Check</h4>
+  <p>On <code>Show()</code>, the overlay proactively calls <code>_svc.IsHealthyAsync()</code>. If unhealthy, the search box is disabled and a warning message is shown.</p>
+
+  <h4>8.1.6 Scheduler Status Polling</h4>
+  <p>A <code>DispatcherTimer</code> with a 5-second interval polls <code>/api/progress</code> and updates the status bar with the current scheduler state icon and label.</p>
+
+  <!-- 8.2 DataContext -->
+  <h3>8.2 WebUI DataContext (3-Tier Polling)</h3>
+  <p>File: <code>WebUI/src/DataContext.jsx</code></p>
+  <p>A React Context provider implementing visibility-aware, tiered polling:</p>
+
+  <h4>Tier 1: Fast Poll (3 seconds)</h4>
+  <p>Polls operational data needed for real-time dashboard updates:</p>
+  <ul>
+    <li><code>progress</code> &mdash; scan state and counters</li>
+    <li><code>stats</code> &mdash; aggregate file statistics</li>
+    <li><code>settings</code> &mdash; current configuration</li>
+    <li><code>folders</code> &mdash; watched root list</li>
+    <li><code>profile</code> &mdash; gamification profile</li>
+    <li><code>aiStatus</code> &mdash; intelligence layer status</li>
+    <li><code>diagnostics</code> &mdash; service health metrics</li>
+  </ul>
+
+  <h4>Tier 2: Medium Poll (15 seconds)</h4>
+  <ul>
+    <li><code>smartFolders</code>, <code>alerts</code>, <code>storageStatus</code>, <code>cloudStatus</code></li>
+    <li><code>contentCategories</code>, <code>folderCoverage</code>, <code>coverageSummary</code></li>
+  </ul>
+
+  <h4>Tier 3: Slow Poll (30 seconds)</h4>
+  <ul>
+    <li><code>recommendations</code>, <code>achievements</code>, <code>missions</code>, <code>xpFeed</code></li>
+    <li><code>scanHistory</code>, <code>fileTypes</code>, <code>autoTune</code></li>
+  </ul>
+
+  <h4>Visibility Awareness</h4>
+  <pre><code>const visibleRef = useRef(true);
+useEffect(() =&gt; {
+    const handleVisibility = () =&gt; {
+        visibleRef.current = !document.hidden;
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () =&gt; document.removeEventListener(
+        'visibilitychange', handleVisibility);
+}, []);</code></pre>
+  <p>All poll functions check <code>visibleRef.current</code> and skip API calls when the browser tab is hidden.</p>
+
+  <h4>Lazy Loaders (On-Demand)</h4>
+  <p>Not polled, loaded only when requested: <code>searchHistory</code>, <code>indexingConfig</code>, <code>deepInsights</code> (with 10s timeout).</p>
+
+  <!-- 8.3 SearchResults -->
+  <h3>8.3 SearchResults Component</h3>
+  <p>File: <code>WebUI/src/pages/SearchResults.jsx</code></p>
+  <p>Implements the SearchOrchestrator contract (see Section 6.6). Keyboard shortcuts: <code>Ctrl+K</code> focuses search, <code>Escape</code> navigates back or closes preview.</p>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 9. STATE MACHINE DETAILS                                      -->
+  <!-- ============================================================ -->
+  <h2>9. State Machine Details</h2>
+
+  <h3>9.1 Scheduler State Transitions</h3>
+
+  <div class="ascii-diagram">
+                    +---------+
+       Start ----&gt;  |  Idle   |
+                    +----+----+
+                         |
+                   RequestScan()
+                         |
+                    +----v----+
+            +------+ Deferred | (if IsDeferredTime())
+            |      +----+----+
+            |           | (window opens / 60s poll)
+            |      +----v----+
+            +-----&gt;| Running |&lt;-----------+
+                    +----+----+            |
+                         |                 |
+          +--------------+---------+       |
+          |              |         |       |
+    IsOnBattery  Fullscreen  !UserIdle   UserIdle
+          |              |         |       |
+   +------v-----+ +-----v------+ +v------+|
+   | Battery    | | Courtesy   | | Low   ||
+   | Protected  | | Paused     | | Impact||
+   +------+-----+ +-----+------+ +---+---+|
+          |              |            |     |
+          +--------------+-----+------+     |
+                               |            |
+                          (condition clears)-+
+                               |
+                    +----v----+
+         scan end   |Monitoring|
+                    +----+----+
+                         |
+                   RequestScan()
+                         |
+                    +----v----+
+                    | Running |
+                    +---------+
+
+   RequestStop() from ANY active state --&gt; Paused
+   Unrecoverable error --&gt; Error
+  </div>
+
+  <h3>9.2 Folder Coverage Status Transitions</h3>
+
+  <div class="ascii-diagram">
+    pending --&gt; cataloging --&gt; hashing --&gt; monitored
+       |                                     |
+       |       error &lt;--- (any state)        |
+       |                                     |
+       +--&gt; deferred (user/schedule)         |
+       +--&gt; excluded (user_disabled=1)       |
+                                             |
+    monitored --&gt; cataloging (next scan)     |
+  </div>
+
+  <table>
+    <tr><th>Status</th><th>Meaning</th></tr>
+    <tr><td><code>pending</code></td><td>Folder registered but not yet scanned</td></tr>
+    <tr><td><code>cataloging</code></td><td>Pass 1 (file enumeration) in progress</td></tr>
+    <tr><td><code>hashing</code></td><td>Pass 2 (SHA-256 hashing) in progress</td></tr>
+    <tr><td><code>monitored</code></td><td>Scan complete, FileSystemWatcher active</td></tr>
+    <tr><td><code>deferred</code></td><td>Postponed by user or schedule</td></tr>
+    <tr><td><code>error</code></td><td>Access denied or path not found</td></tr>
+  </table>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 10. ERROR HANDLING STRATEGY                                   -->
+  <!-- ============================================================ -->
+  <h2>10. Error Handling Strategy</h2>
+
+  <h3>10.1 API Request Parsing</h3>
+  <p>All POST endpoints use the ReadFromJsonAsync try/catch pattern:</p>
+  <pre><code>try { body = await ctx.Request.ReadFromJsonAsync&lt;T&gt;(); }
+catch { return Results.BadRequest(new { error = "Invalid request body" }); }</code></pre>
+  <p>This ensures that malformed JSON, wrong content-type, or empty bodies always result in a structured 400 response.</p>
+
+  <h3>10.2 Delete Error Sanitization</h3>
+  <p>When a file deletion fails, the real error is logged to the server console for debugging, but a generic error is returned to the client to avoid exposing filesystem internals:</p>
+  <pre><code>// Server-side: full error for diagnostics
+Console.Error.WriteLine(
+    $"[delete-selected] Failed to delete {dp}: {err}");
+
+// Client-side: generic error
+failed.Add(new { path = dp,
+                 error = "Delete operation failed" });</code></pre>
+
+  <h3>10.3 File Preview Path Traversal Protection</h3>
+  <pre><code>var canonical = Path.GetFullPath(path);
+
+// Get watched folders to verify path is within them
+var folders = await store.GetRoots();
+var isAllowed = folders.Any(f =&gt;
+    canonical.StartsWith(
+        Path.GetFullPath(f),
+        StringComparison.OrdinalIgnoreCase));
+if (!isAllowed)
+    return Results.Forbid();</code></pre>
+  <p>The path is first canonicalized via <code>Path.GetFullPath()</code> to resolve <code>..</code> traversal attempts, then verified to be within a watched root. Unallowed paths return 403 Forbidden.</p>
+
+  <h3>10.4 Scan Error Isolation</h3>
+  <p>Individual file errors during scanning (UnauthorizedAccessException, DirectoryNotFoundException) are caught per-file and recorded via <code>SetFolderError()</code> without aborting the entire scan. Error counts are logged and reported through the <code>SystemSignals</code> object.</p>
+
+  <h3>10.5 Single-Instance Protection</h3>
+  <pre><code>_singleInstanceMutex = new Mutex(true,
+    "Global\\DeepSearch_SingleInstance", out bool createdNew);
+if (!createdNew)
+{
+    Environment.Exit(0);
+    return;
+}</code></pre>
+  <p>Prevents multiple WinUI application instances from running simultaneously.</p>
+
+  <h3>10.6 Crash Logging</h3>
+  <pre><code>catch (Exception ex)
+{
+    AppLogger.Fatal("OnLaunched crash", ex);
+    var crashLog = Path.Combine(
+        AppContext.BaseDirectory, "crash.log");
+    File.WriteAllText(crashLog,
+        $"{DateTime.Now}: {ex}\n");
+    throw;
+}</code></pre>
+  <p>Unhandled exceptions are also caught by the <code>UnhandledException</code> event handler, which logs to <code>crash.log</code> and sets <code>e.Handled = true</code> to prevent immediate termination.</p>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- 11. SEQUENCE DIAGRAMS                                         -->
+  <!-- ============================================================ -->
+  <h2>11. Sequence Diagrams</h2>
+
+  <h3>11.1 Scan Lifecycle</h3>
+
+  <div class="ascii-diagram">
+  User          WebUI           Program.cs         IndexWorker         Store
+   |              |                 |                   |                 |
+   |--Start Scan-&gt;|                 |                   |                 |
+   |              |--POST /scan/start--&gt;                |                 |
+   |              |                 |--RequestScan()---&gt;|                 |
+   |              |                 |                   |--Init()--------&gt;|
+   |              |                 |                   |  (schema DDL)   |
+   |              |                 |                   |                 |
+   |              |                 |                   |--GetRoots()----&gt;|
+   |              |                 |                   |&lt;----roots[]-----|
+   |              |                 |                   |                 |
+   |              |                 |         [Check IsDeferredTime()]    |
+   |              |                 |         [If deferred: poll 60s]     |
+   |              |                 |                   |                 |
+   |              |                 |         ===== PASS 1: CATALOG ===== |
+   |              |                 |                   |--GetKnownFiles-&gt;|
+   |              |                 |                   |  (path,mtime)   |
+   |              |                 |                   |                 |
+   |              |                 |         [Enumerate disk via         |
+   |              |                 |          EnumerateFilesSafe()]      |
+   |              |                 |                   |                 |
+   |              |                 |         [Skip unchanged (mtime)]   |
+   |              |                 |                   |                 |
+   |              |                 |                   |--UpsertBatch---&gt;|
+   |              |                 |         [Every 500 files:]         |
+   |              |                 |                   |--UpdateCounts-&gt;|
+   |              |                 |                   |                 |
+   |              |                 |         ===== PASS 2: HASH ======= |
+   |              |                 |                   |--GetUnhashed--&gt;|
+   |              |                 |                   |                 |
+   |              |                 |         [Parallel SHA-256 with     |
+   |              |                 |          SemaphoreSlim(ioConcurrency)]
+   |              |                 |                   |                 |
+   |              |                 |         [Every 50 files:           |
+   |              |                 |          CPU Governor check]       |
+   |              |                 |                   |                 |
+   |              |                 |                   |--UpsertHash---&gt;|
+   |              |                 |                   |                 |
+   |              |                 |         ===== PASS 3-5 (deep) ==== |
+   |              |                 |                   |                 |
+   |              |                 |         [Content, NearDupe,        |
+   |              |                 |          Containment analysis]     |
+   |              |                 |                   |                 |
+   |              |                 |         [SetFolderScanComplete()]  |
+   |              |                 |                   |                 |
+   |              |                 |         [State &rarr; Monitoring]      |
+   |              |                 |                   |                 |
+   |              |&lt;--GET /progress-|                   |                 |
+   |&lt;---update UI-|                 |                   |                 |
+  </div>
+
+  <h3>11.2 Search Query Flow</h3>
+
+  <div class="ascii-diagram">
+  User            SearchResults.jsx        api.js         Program.cs       Store
+   |                    |                    |                |               |
+   |--type query-------&gt;|                    |                |               |
+   |                    |                    |                |               |
+   |              [Parse: detect mode]       |                |               |
+   |              [isPower / isNL / text]    |                |               |
+   |                    |                    |                |               |
+   |              [Step 2: Execute parallel] |                |               |
+   |                    |--search(textQ)----&gt;|                |               |
+   |                    |                    |--GET /search--&gt;|               |
+   |                    |                    |                |--SearchByName&gt;|
+   |                    |                    |                |&lt;--results[]---|
+   |                    |                    |&lt;---results[]---|               |
+   |                    |                    |                |               |
+   |                    |--queryAI(fullQ)---&gt;|                |               |
+   |                    |                    |-POST /query---&gt;|               |
+   |                    |                    |                |--LLM route---&gt;
+   |                    |                    |                |  (Ollama/     |
+   |                    |                    |                |   Cloud)      |
+   |                    |                    |                |--QueryFilter-&gt;|
+   |                    |                    |                |&lt;--files[]-----|
+   |                    |                    |&lt;---answer+files|               |
+   |                    |                    |                |               |
+   |              [Step 3: Merge &amp; Rank]     |                |               |
+   |              [Dedupe by path]           |                |               |
+   |              [Score: name&gt;path&gt;AI]      |                |               |
+   |              [Sort by score DESC]       |                |               |
+   |                    |                    |                |               |
+   |              [Step 4: Filter by type]   |                |               |
+   |                    |                    |                |               |
+   |&lt;---render results--|                    |                |               |
+  </div>
+
+  <h3>11.3 Search Overlay Show/Hide</h3>
+
+  <div class="ascii-diagram">
+  User           MainWindow       SearchOverlayWindow   ServiceClient
+   |                 |                    |                    |
+   |--Ctrl+Shift+    |                    |                    |
+   |  Space------&gt;   |                    |                    |
+   |            [WM_HOTKEY]               |                    |
+   |                 |                    |                    |
+   |                 |--ToggleOverlay()--&gt;|                    |
+   |                 |                    |                    |
+   |                 |              [Show()]                   |
+   |                 |              Activate()                 |
+   |                 |              Clear text + results       |
+   |                 |              Focus SearchBox            |
+   |                 |                    |                    |
+   |                 |                    |--IsHealthyAsync()-&gt;|
+   |                 |                    |  GET /api/health   |
+   |                 |                    |&lt;---true/false------|
+   |                 |                    |                    |
+   |                 |              [if unhealthy: disable box]|
+   |                 |                    |                    |
+   |                 |              Start _statusTimer (5s)    |
+   |                 |                    |                    |
+   |--type query----&gt;|                    |                    |
+   |                 |              [TextChanged]              |
+   |                 |              Cancel prev _debounce      |
+   |                 |              new CTS, Delay(300ms)      |
+   |                 |                    |                    |
+   |                 |                    |--SearchAsync(q)---&gt;|
+   |                 |                    |  GET /api/search   |
+   |                 |                    |&lt;---results[]-------|
+   |                 |                    |                    |
+   |                 |              Display up to 8 results    |
+   |                 |                    |                    |
+   |--Escape--------&gt;|                    |                    |
+   |                 |              [Hide()]                   |
+   |                 |              Stop _statusTimer          |
+   |                 |              _appWindow.Hide()          |
+   |                 |                    |                    |
+   |   -- OR --      |                    |                    |
+   |   click outside |              [Deactivated event]       |
+   |                 |              Hide()                     |
+  </div>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- APPENDIX A: App.xaml.cs Startup                                -->
+  <!-- ============================================================ -->
+  <h2>Appendix A: Application Startup Sequence</h2>
+
+  <p>File: <code>DeepDuplicateFinder/App.xaml.cs</code></p>
+
+  <ol>
+    <li><strong>Single-instance mutex:</strong> <code>Global\DeepSearch_SingleInstance</code>. If already held, exit immediately.</li>
+    <li><strong>Parse --background flag:</strong> Check command-line arguments for <code>--background</code>. If present, the MainWindow is created but not activated (hidden start for system tray operation).</li>
+    <li><strong>First-run detection:</strong> Check registry key <code>HKCU\SOFTWARE\DeepSearch\FirstRunComplete</code>. If absent, set <code>IsFirstRun = true</code> and write the key.</li>
+    <li><strong>Configure startup:</strong> Query <code>GET /api/settings/startup</code> from the backend (2s timeout). If enabled, write <code>HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\DeepSearch</code> with <code>"exePath" --background</code>. On first run, default to enabling startup.</li>
+    <li><strong>Create MainWindow:</strong> If <code>IsBackgroundMode</code>, the window is created but not shown. Otherwise, <code>Activate()</code> is called.</li>
+    <li><strong>Crash handling:</strong> Fatal exceptions write to <code>crash.log</code> beside the executable.</li>
+  </ol>
+
+  <hr>
+
+  <!-- ============================================================ -->
+  <!-- APPENDIX B: Service Registration                               -->
+  <!-- ============================================================ -->
+  <h2>Appendix B: Service Registration (Program.cs)</h2>
+
+  <p>The backend service registers dependencies in the following order:</p>
+  <pre><code>// Core services
+builder.Services.Configure&lt;ServiceConfig&gt;(...);
+builder.Services.AddSingleton&lt;Store&gt;();
+builder.Services.AddSingleton&lt;Hashing&gt;();
+builder.Services.AddSingleton&lt;SystemSignals&gt;();
+builder.Services.AddSingleton&lt;CpuGovernor&gt;();
+builder.Services.AddHostedService&lt;IndexWorker&gt;();
+builder.Host.UseWindowsService();
+
+// JDS Core services
+builder.Services.AddSingleton&lt;PrivacyManager&gt;();
+builder.Services.AddSingleton&lt;CloudManager&gt;();
+builder.Services.AddSingleton&lt;AutomationManager&gt;();
+builder.Services.AddSingleton&lt;UserProfileManager&gt;();
+builder.Services.AddSingleton&lt;StorageManager&gt;();
+builder.Services.AddSingleton&lt;ContentAnalyzer&gt;();
+builder.Services.AddSingleton&lt;NearDuplicateDetector&gt;();
+builder.Services.AddSingleton&lt;TieredIndexConfig&gt;();
+
+// Intelligence layer
+builder.Services.AddSingleton(new OllamaProvider(ollamaUrl));
+builder.Services.AddSingleton&lt;CloudLLMProvider&gt;();
+builder.Services.AddSingleton&lt;LLMRouter&gt;();
+builder.Services.AddHostedService&lt;LLMHealthMonitor&gt;();
+builder.Services.AddSingleton&lt;AdaptiveIntelligence&gt;();</code></pre>
+
+  <p>CORS policy: <code>AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()</code> (localhost service, no cross-origin risk).</p>
+
+  <hr>
+
+  <div class="footer">
+    <p>&copy; 2026 Jaitra Labs. All rights reserved.</p>
+  </div>
+
+</div>
+</body>
+</html>

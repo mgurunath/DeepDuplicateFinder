@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading.Channels;
 
 public class ScanOptions
@@ -12,6 +13,31 @@ public class ScanOptions
     public bool DeepScan { get; set; } = true;
     public bool SkipSmallFiles { get; set; } = false;
     public long SmallFileThreshold { get; set; } = 64 * 1024; // 64KB
+}
+
+public record WatcherMetrics(
+    bool IsWatching,
+    List<string> WatchedRoots,
+    int QueueDepth,
+    long RawEventsObserved,
+    long EventsQueued,
+    long EventsProcessed,
+    long EventsDropped,
+    object[] RecentEvents,
+    DateTimeOffset? LastEventTime
+);
+
+public enum SchedulerState
+{
+    Idle,
+    Running,
+    LowImpact,
+    CourtesyPaused,
+    BatteryProtected,
+    Paused,
+    Deferred,
+    Monitoring,
+    Error
 }
 
 public class IndexWorker : BackgroundService
@@ -42,6 +68,26 @@ public class IndexWorker : BackgroundService
 
     // Concurrency control based on CPU slider — default higher for I/O-bound work
     private volatile int _scanConcurrency = 4;
+
+    // A4: Scheduler state tracking
+    public SchedulerState CurrentSchedulerState { get; private set; } = SchedulerState.Idle;
+
+    // A6: Watcher metrics
+    private long _rawEventsObserved;
+    private long _eventsQueued;
+    private long _eventsProcessed;
+    private long _eventsDropped;
+    private DateTimeOffset? _lastEventTime;
+    private readonly ConcurrentQueue<object> _recentEvents = new();
+    private const int MaxRecentEvents = 20;
+
+    // DS-MEM: Maximum file size for content extraction (500 MB)
+    private const long MaxContentExtractionBytes = 500 * 1024 * 1024;
+    // DS-MEM: Memory pressure threshold — pause if working set exceeds this
+    private const long MemoryPressureThresholdMB = 800;
+
+    // DS-PERM-002: Maximum retries for locked files (antivirus/endpoint protection)
+    private const int MaxFileRetries = 2;
 
     public IndexWorker(ILogger<IndexWorker> log,
                        IOptions<ServiceConfig> cfg,
@@ -76,6 +122,7 @@ public class IndexWorker : BackgroundService
     /// <summary>Called by HTTP POST /api/scan/stop to cancel the current scan.</summary>
     public void RequestStop()
     {
+        CurrentSchedulerState = SchedulerState.Paused;
         _scanCts?.Cancel();
     }
 
@@ -102,6 +149,19 @@ public class IndexWorker : BackgroundService
         _log.LogInformation("Hidden files policy: {Policy}", include ? "Include" : "Exclude");
     }
 
+    // A6: Watcher metrics snapshot
+    public WatcherMetrics GetWatcherStatus() => new(
+        IsWatching: _watchers.Count > 0,
+        WatchedRoots: _watchers.Select(w => w.Path).ToList(),
+        QueueDepth: _queue.Count,
+        RawEventsObserved: Interlocked.Read(ref _rawEventsObserved),
+        EventsQueued: Interlocked.Read(ref _eventsQueued),
+        EventsProcessed: Interlocked.Read(ref _eventsProcessed),
+        EventsDropped: Interlocked.Read(ref _eventsDropped),
+        RecentEvents: _recentEvents.ToArray(),
+        LastEventTime: _lastEventTime
+    );
+
     /// <summary>Rebuild watchers with new root list (called after folder add/remove).</summary>
     public void UpdateRoots(List<string> newRoots)
     {
@@ -118,6 +178,32 @@ public class IndexWorker : BackgroundService
 
         await _store.Init();
         SetLowPriority();
+
+        // A2: Auto-discover user profile folders if no roots configured
+        var existingRoots = await _store.GetRoots();
+        if (existingRoots.Count == 0 && (_cfg.Roots == null || _cfg.Roots.Count == 0))
+        {
+            var disabledPaths = await _store.GetDisabledFolderPaths();
+            var discovered = new List<string>();
+            foreach (var lib in Jds.Core.TieredIndexConfig.LibraryPaths)
+            {
+                if (string.IsNullOrEmpty(lib) || !Directory.Exists(lib)) continue;
+                var canonical = Path.GetFullPath(lib);
+                if (disabledPaths.Any(d => string.Equals(d, canonical, StringComparison.OrdinalIgnoreCase))) continue;
+                // DS-ENV-001: Skip paths outside current user's profile scope
+                if (!IsWithinUserScope(canonical)) continue;
+                await _store.AddRoot(canonical);
+                var displayName = Path.GetFileName(canonical);
+                if (string.IsNullOrEmpty(displayName)) displayName = canonical;
+                await _store.UpsertFolderCoverage(canonical, displayName, 1, "auto");
+                discovered.Add(canonical);
+            }
+            if (discovered.Count > 0)
+            {
+                _log.LogInformation("Auto-discovered {Count} user profile folders for Stage 1 indexing: {Paths}",
+                    discovered.Count, string.Join(", ", discovered.Select(Path.GetFileName)));
+            }
+        }
 
         // Load roots from DB (seeded from config on first run)
         var roots = await _store.GetRoots();
@@ -226,6 +312,7 @@ public class IndexWorker : BackgroundService
         var runId = await _store.StartScanRun();
         _sig.Reset();
         _sig.SetRunning(true);
+        CurrentSchedulerState = SchedulerState.Running;
         var sw = Stopwatch.StartNew();
 
         // Adaptive concurrency: use ProcessorCount for I/O-bound work, clamped by user CPU cap
@@ -233,6 +320,47 @@ public class IndexWorker : BackgroundService
 
         try
         {
+            // DS-SCH-007: Deferred scheduling — wait until scheduled window if applicable
+            if (IsDeferredTime())
+            {
+                CurrentSchedulerState = SchedulerState.Deferred;
+                _log.LogInformation("Scan deferred — outside scheduled hours");
+                while (IsDeferredTime() && !ct.IsCancellationRequested)
+                {
+                    await Task.Delay(60_000, ct); // Re-check every minute
+                }
+                if (ct.IsCancellationRequested) return;
+                CurrentSchedulerState = SchedulerState.Running;
+            }
+
+            // DS-DISK-002: Disk pressure check — pause if disk < 5% free
+            if (IsDiskPressure())
+            {
+                _log.LogWarning("Low disk space detected — throttling indexing");
+                CurrentSchedulerState = SchedulerState.Paused;
+                while (IsDiskPressure() && !ct.IsCancellationRequested)
+                {
+                    await Task.Delay(30_000, ct); // Re-check every 30 seconds
+                }
+                if (ct.IsCancellationRequested) return;
+                CurrentSchedulerState = SchedulerState.Running;
+            }
+
+            // A3: Initialize folder_coverage for each root before scanning
+            foreach (var root in sortedRoots)
+            {
+                var displayName = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar));
+                if (string.IsNullOrEmpty(displayName)) displayName = root;
+                var stage = Jds.Core.TieredIndexConfig.ClassifyFolder(root) switch
+                {
+                    Jds.Core.TieredIndexConfig.FolderPriority.Library => 1,
+                    Jds.Core.TieredIndexConfig.FolderPriority.UserData => 2,
+                    _ => 3
+                };
+                await _store.UpsertFolderCoverage(root, displayName, stage, "manual");
+                await _store.UpdateFolderStatus(root, "cataloging");
+            }
+
             // ═══════════════════════════════════════════════════════
             // PASS 1: INCREMENTAL CATALOG
             //   1. Load known paths+mtimes from DB (fast single query)
@@ -252,6 +380,11 @@ public class IndexWorker : BackgroundService
             var dirsTracked = new ConcurrentDictionary<string, byte>();
             var seenPaths = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
             long newOrChanged = 0;
+
+            // A3: Per-root file counts for folder_coverage tracking
+            var rootFileCounts = new ConcurrentDictionary<string, (long total, long indexed, long sizeBytes)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in sortedRoots) rootFileCounts[r] = (0, 0, 0);
+            long rootUpdateCounter = 0;
 
             var catalogChannel = Channel.CreateBounded<(string Path, long Size, DateTime MtimeUtc)>(
                 new BoundedChannelOptions(8000) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
@@ -284,26 +417,58 @@ public class IndexWorker : BackgroundService
                 .Select(root => Task.Run(async () =>
                 {
                     _log.LogInformation("  Scanning {Root}", root);
-                    foreach (var f in EnumerateFilesSafe(root))
+                    try
                     {
-                        ct.ThrowIfCancellationRequested();
-                        _sig.IncFilesScanned();
-                        seenPaths.TryAdd(f, 0);
-
-                        var dir = Path.GetDirectoryName(f);
-                        if (dir != null && dirsTracked.TryAdd(dir, 0)) _sig.IncDirectoriesVisited();
-
-                        try
+                        foreach (var f in EnumerateFilesSafe(root))
                         {
-                            var fi = new FileInfo(f);
-                            // Skip if file is already in DB with same mtime (unchanged)
-                            if (knownFiles.TryGetValue(f, out var dbMtime) && fi.LastWriteTimeUtc.Ticks == dbMtime)
-                                continue; // ← THIS is the key optimisation: skip unchanged files
+                            ct.ThrowIfCancellationRequested();
+                            _sig.IncFilesScanned();
+                            seenPaths.TryAdd(f, 0);
 
-                            await catalogChannel.Writer.WriteAsync((f, fi.Length, fi.LastWriteTimeUtc), ct);
+                            var dir = Path.GetDirectoryName(f);
+                            if (dir != null && dirsTracked.TryAdd(dir, 0)) _sig.IncDirectoriesVisited();
+
+                            try
+                            {
+                                var fi = new FileInfo(f);
+
+                                // A3: Track per-root file counts
+                                var attrRoot = AttributeToRoot(f, sortedRoots) ?? root;
+                                rootFileCounts.AddOrUpdate(attrRoot,
+                                    (1, 0, fi.Length),
+                                    (_, prev) => (prev.total + 1, prev.indexed, prev.sizeBytes + fi.Length));
+
+                                // A3: Batch-update folder_coverage every 500 files
+                                if (Interlocked.Increment(ref rootUpdateCounter) % 500 == 0)
+                                {
+                                    foreach (var kvp in rootFileCounts)
+                                    {
+                                        var counts = kvp.Value;
+                                        await _store.UpdateFolderCounts(kvp.Key,
+                                            (int)counts.total, (int)counts.indexed, 0, counts.sizeBytes);
+                                    }
+                                }
+
+                                // Skip if file is already in DB with same mtime (unchanged)
+                                if (knownFiles.TryGetValue(f, out var dbMtime) && fi.LastWriteTimeUtc.Ticks == dbMtime)
+                                    continue; // ← THIS is the key optimisation: skip unchanged files
+
+                                await catalogChannel.Writer.WriteAsync((f, fi.Length, fi.LastWriteTimeUtc), ct);
+                            }
+                            catch (OperationCanceledException) { throw; }
+                            catch { /* skip files we can't stat */ }
                         }
-                        catch (OperationCanceledException) { throw; }
-                        catch { /* skip files we can't stat */ }
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        _log.LogWarning("Root inaccessible (access denied): {Root} — {Msg}", root, ex.Message);
+                        await _store.SetFolderError(root, ex.Message);
+                    }
+                    catch (DirectoryNotFoundException ex)
+                    {
+                        _log.LogWarning("Root not found: {Root} — {Msg}", root, ex.Message);
+                        await _store.SetFolderError(root, ex.Message);
                     }
                 }, ct))
                 .ToArray();
@@ -311,6 +476,14 @@ public class IndexWorker : BackgroundService
             await Task.WhenAll(producerTasks);
             catalogChannel.Writer.Complete();
             await consumerTask;
+
+            // A3: Final update of per-root file counts after Pass 1
+            foreach (var kvp in rootFileCounts)
+            {
+                var counts = kvp.Value;
+                await _store.UpdateFolderCounts(kvp.Key,
+                    (int)counts.total, (int)counts.indexed, 0, counts.sizeBytes);
+            }
 
             // Step 4: Remove stale DB entries (files deleted from disk since last scan)
             var staleFiles = new List<string>();
@@ -347,6 +520,13 @@ public class IndexWorker : BackgroundService
             // ═══════════════════════════════════════════════════════
             _sig.Phase = "Pass 2: Hashing";
             _log.LogInformation("═══ Pass 2: SHA-256 Hashing — concurrency {Conc} ═══", ioConcurrency);
+
+            // A3: Set all roots to hashing status
+            foreach (var root in sortedRoots)
+                await _store.UpdateFolderStatus(root, "hashing");
+
+            var rootHashCounts = new ConcurrentDictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in sortedRoots) rootHashCounts[r] = 0;
 
             // Get files that need hashing (new files + files whose mtime changed → sha256 was reset by Pass 1)
             var toHash = (await _store.GetUnhashedFiles(500_000)).Select(u => u.Path).ToList();
@@ -394,7 +574,32 @@ public class IndexWorker : BackgroundService
                     {
                         // CPU governor every 50 files instead of every file
                         if (Interlocked.Increment(ref cpuCheckCounter) % 50 == 0)
+                        {
                             await _cpu.WaitForBelowAsync(EffectiveCpuMax, ct);
+
+                            // A4: Update scheduler state based on CpuGovernor status
+                            var cpuStatus = _cpu.GetStatus(EffectiveCpuMax);
+                            if (IsOnBattery())
+                            {
+                                CurrentSchedulerState = SchedulerState.BatteryProtected;
+                                await Task.Delay(5000, ct);
+                            }
+                            else if (cpuStatus.FullscreenDetected)
+                                CurrentSchedulerState = SchedulerState.CourtesyPaused;
+                            else if (!cpuStatus.IsUserIdle)
+                                CurrentSchedulerState = SchedulerState.LowImpact;
+                            else
+                                CurrentSchedulerState = SchedulerState.Running;
+
+                            // DS-MEM-001: Memory pressure — pause briefly if working set too high
+                            if (IsMemoryPressure())
+                            {
+                                _log.LogInformation("Memory pressure detected ({MB:N0} MB), throttling...",
+                                    Environment.WorkingSet / 1048576);
+                                await Task.Delay(2000, ct);
+                                GC.Collect(2, GCCollectionMode.Optimized, false);
+                            }
+                        }
 
                         var fi = new FileInfo(path);
                         if (!fi.Exists) return; // File.Exists + FileInfo = 2 I/O calls; just use FileInfo
@@ -404,16 +609,49 @@ public class IndexWorker : BackgroundService
                         if (fi.Length == 0) return;
                         if (_currentScanOptions.SkipSmallFiles && fi.Length < _currentScanOptions.SmallFileThreshold) return;
 
+                        // DS-PERM-003: EFS encrypted files — catalog metadata only, skip content hashing
+                        if (IsFileEncrypted(path))
+                        {
+                            await hashChannel.Writer.WriteAsync((path, fi.Length, fi.LastWriteTimeUtc, "EFS-ENCRYPTED"), ct);
+                            Interlocked.Increment(ref hashCount);
+                            _sig.IncFilesHashed();
+                            var encRoot = AttributeToRoot(path, sortedRoots);
+                            if (encRoot != null)
+                                rootHashCounts.AddOrUpdate(encRoot, 1, (_, prev) => prev + 1);
+                            return;
+                        }
+
                         var sha = await _hash.Sha256Async(path, ct);
                         await hashChannel.Writer.WriteAsync((path, fi.Length, fi.LastWriteTimeUtc, sha), ct);
 
                         var count = Interlocked.Increment(ref hashCount);
                         _sig.IncFilesHashed();
 
+                        // A3: Track per-root hash counts
+                        var hashRoot = AttributeToRoot(path, sortedRoots);
+                        if (hashRoot != null)
+                            rootHashCounts.AddOrUpdate(hashRoot, 1, (_, prev) => prev + 1);
+
                         if (count % 5000 == 0)
                             Console.Write($"  {count:N0}({sw.Elapsed.TotalSeconds:N1}s)...");
                     }
                     catch (OperationCanceledException) { throw; }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        _sig.IncError();
+                        _log.LogWarning("Hash access denied on {Path}: {Msg}", path, ex.Message);
+                        var errorRoot = AttributeToRoot(path, sortedRoots);
+                        if (errorRoot != null)
+                            await _store.SetFolderError(errorRoot, ex.Message);
+                    }
+                    catch (DirectoryNotFoundException ex)
+                    {
+                        _sig.IncError();
+                        _log.LogWarning("Hash directory not found for {Path}: {Msg}", path, ex.Message);
+                        var errorRoot = AttributeToRoot(path, sortedRoots);
+                        if (errorRoot != null)
+                            await _store.SetFolderError(errorRoot, ex.Message);
+                    }
                     catch (Exception ex)
                     {
                         _sig.IncError();
@@ -437,6 +675,16 @@ public class IndexWorker : BackgroundService
             _adaptive.RecordPassMetrics(2, pass2Ms, (int)hashCount, (int)_sig.Errors);
             _log.LogInformation("Pass 2 complete: {Hashed:N0} files hashed at {Rate:N0}/sec in {Sec:N1}s",
                 hashCount, hashRate, sw.Elapsed.TotalSeconds);
+
+            // A3: Update per-root hash counts after Pass 2
+            foreach (var kvp in rootHashCounts)
+            {
+                if (rootFileCounts.TryGetValue(kvp.Key, out var counts))
+                {
+                    await _store.UpdateFolderCounts(kvp.Key,
+                        (int)counts.total, (int)counts.indexed, (int)kvp.Value, counts.sizeBytes);
+                }
+            }
 
             // ═══════════════════════════════════════════════════════
             // PASS 3: DEEP — Content analysis (FTS5 + perceptual hashing)
@@ -635,6 +883,10 @@ public class IndexWorker : BackgroundService
                 _log.LogInformation("Pass 5 complete in {Sec:N1}s", sw.Elapsed.TotalSeconds);
             }
 
+            // A3: Mark all roots as scan-complete (monitored)
+            foreach (var root in sortedRoots)
+                await _store.SetFolderScanComplete(root);
+
             // ═══════════════════════════════════════════════════════
             // SCAN COMPLETE
             // ═══════════════════════════════════════════════════════
@@ -647,6 +899,7 @@ public class IndexWorker : BackgroundService
                 _sig.FilesScanned, _sig.FilesHashed, sw.Elapsed.TotalSeconds, totalRate);
 
             _adaptive.RequestAnalysis();
+            CurrentSchedulerState = _watchers.Count > 0 ? SchedulerState.Monitoring : SchedulerState.Idle;
         }
         catch (OperationCanceledException)
         {
@@ -654,6 +907,17 @@ public class IndexWorker : BackgroundService
             _sig.CompletedAt = DateTimeOffset.UtcNow;
             await _store.CompleteScanRun(runId, _sig.FilesScanned, _sig.FilesHashed, _sig.Errors);
             _log.LogInformation("Scan cancelled after {Sec:N1}s", sw.Elapsed.TotalSeconds);
+            // Keep Paused state if RequestStop set it, otherwise set Idle
+            if (CurrentSchedulerState != SchedulerState.Paused)
+                CurrentSchedulerState = SchedulerState.Idle;
+        }
+        catch (Exception ex)
+        {
+            CurrentSchedulerState = SchedulerState.Error;
+            _sig.Phase = "Error";
+            _sig.CompletedAt = DateTimeOffset.UtcNow;
+            await _store.CompleteScanRun(runId, _sig.FilesScanned, _sig.FilesHashed, _sig.Errors);
+            _log.LogError(ex, "Scan failed after {Sec:N1}s", sw.Elapsed.TotalSeconds);
         }
         finally
         {
@@ -709,6 +973,7 @@ public class IndexWorker : BackgroundService
                         }
                     }
                 }
+                Interlocked.Increment(ref _eventsProcessed);
             }
             catch (OperationCanceledException) { break; }
             catch (Exception ex)
@@ -747,31 +1012,85 @@ public class IndexWorker : BackgroundService
 
             fsw.Created += (_, e) =>
             {
-                if (!ShouldSkipPath(e.FullPath) && _queue.Count < MaxWatcherQueueSize) _queue.Enqueue(e.FullPath);
+                Interlocked.Increment(ref _rawEventsObserved);
+                _lastEventTime = DateTimeOffset.UtcNow;
+                _recentEvents.Enqueue(new { path = e.FullPath, type = e.ChangeType.ToString(), time = DateTimeOffset.UtcNow });
+                while (_recentEvents.Count > MaxRecentEvents) _recentEvents.TryDequeue(out _);
+
+                if (!ShouldSkipPath(e.FullPath))
+                {
+                    if (_queue.Count < MaxWatcherQueueSize)
+                    {
+                        _queue.Enqueue(e.FullPath);
+                        Interlocked.Increment(ref _eventsQueued);
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref _eventsDropped);
+                    }
+                }
             };
             fsw.Changed += (_, e) =>
             {
-                if (!ShouldSkipPath(e.FullPath) && _queue.Count < MaxWatcherQueueSize) _queue.Enqueue(e.FullPath);
+                Interlocked.Increment(ref _rawEventsObserved);
+                _lastEventTime = DateTimeOffset.UtcNow;
+                _recentEvents.Enqueue(new { path = e.FullPath, type = e.ChangeType.ToString(), time = DateTimeOffset.UtcNow });
+                while (_recentEvents.Count > MaxRecentEvents) _recentEvents.TryDequeue(out _);
+
+                if (!ShouldSkipPath(e.FullPath))
+                {
+                    if (_queue.Count < MaxWatcherQueueSize)
+                    {
+                        _queue.Enqueue(e.FullPath);
+                        Interlocked.Increment(ref _eventsQueued);
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref _eventsDropped);
+                    }
+                }
             };
             fsw.Renamed += (_, e) =>
             {
-                if (_queue.Count >= MaxWatcherQueueSize) return;
+                Interlocked.Increment(ref _rawEventsObserved);
+                _lastEventTime = DateTimeOffset.UtcNow;
+                _recentEvents.Enqueue(new { path = e.FullPath, type = e.ChangeType.ToString(), time = DateTimeOffset.UtcNow });
+                while (_recentEvents.Count > MaxRecentEvents) _recentEvents.TryDequeue(out _);
+
+                if (_queue.Count >= MaxWatcherQueueSize)
+                {
+                    Interlocked.Increment(ref _eventsDropped);
+                    return;
+                }
                 if (!string.IsNullOrEmpty(e.OldFullPath) && !ShouldSkipPath(e.OldFullPath))
+                {
                     _queue.Enqueue(e.OldFullPath);
+                    Interlocked.Increment(ref _eventsQueued);
+                }
                 if (!ShouldSkipPath(e.FullPath))
+                {
                     _queue.Enqueue(e.FullPath);
+                    Interlocked.Increment(ref _eventsQueued);
+                }
             };
             // CRITICAL FIX: Do NOT call ShouldSkipPath for deletions!
             // The file/folder is already gone, so File.GetAttributes() will throw,
             // and ShouldSkipPath's catch returns true, causing ALL deletions to be skipped.
             fsw.Deleted += async (_, e) =>
             {
+                Interlocked.Increment(ref _rawEventsObserved);
+                _lastEventTime = DateTimeOffset.UtcNow;
+                _recentEvents.Enqueue(new { path = e.FullPath, type = e.ChangeType.ToString(), time = DateTimeOffset.UtcNow });
+                while (_recentEvents.Count > MaxRecentEvents) _recentEvents.TryDequeue(out _);
+
                 try
                 {
+                    Interlocked.Increment(ref _eventsQueued);
                     // Could be a single file or an entire folder deletion
                     await _store.Delete(e.FullPath);
                     // Also remove all files under this path (handles folder deletions)
                     await _store.DeleteByPathPrefix(e.FullPath + Path.DirectorySeparatorChar);
+                    Interlocked.Increment(ref _eventsProcessed);
                 }
                 catch { /* Swallow — file may not be in index */ }
             };
@@ -781,6 +1100,29 @@ public class IndexWorker : BackgroundService
         }
 
         _log.LogInformation("Watching {Count} root(s)", _watchers.Count);
+    }
+
+    // ---- A3: Per-folder coverage tracking helpers ----
+
+    private static string NormalizePath(string p) =>
+        Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant();
+
+    private static string? AttributeToRoot(string filePath, List<string> roots)
+    {
+        var normalized = NormalizePath(filePath);
+        string? bestMatch = null;
+        int bestLen = 0;
+        foreach (var root in roots)
+        {
+            var normRoot = NormalizePath(root);
+            if ((normalized.StartsWith(normRoot + Path.DirectorySeparatorChar.ToString().ToUpperInvariant()) ||
+                 normalized == normRoot) && normRoot.Length > bestLen)
+            {
+                bestMatch = root;
+                bestLen = normRoot.Length;
+            }
+        }
+        return bestMatch;
     }
 
     // ---- Safe enumeration ----
@@ -822,6 +1164,114 @@ public class IndexWorker : BackgroundService
             path.EndsWith(".db-wal", StringComparison.OrdinalIgnoreCase) ||
             path.EndsWith(".db-shm", StringComparison.OrdinalIgnoreCase)) return true;
         return false;
+    }
+
+    /// <summary>DS-MEM-001: Check if current process is under memory pressure.</summary>
+    private static bool IsMemoryPressure()
+    {
+        try
+        {
+            var workingSet = Environment.WorkingSet;
+            return workingSet > MemoryPressureThresholdMB * 1024 * 1024;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>DS-ENV-001: Get current user's profile directory for scope isolation.</summary>
+    private static string GetCurrentUserProfile()
+    {
+        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    }
+
+    /// <summary>DS-ENV-001: Check if a path belongs to current user's scope.</summary>
+    private static bool IsWithinUserScope(string path)
+    {
+        try
+        {
+            var userProfile = GetCurrentUserProfile();
+            if (string.IsNullOrEmpty(userProfile)) return true; // Can't determine, allow
+
+            var normalizedPath = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
+            var normalizedProfile = Path.GetFullPath(userProfile).TrimEnd(Path.DirectorySeparatorChar);
+
+            // Path is within user scope if:
+            // 1. It's under the current user's profile directory, OR
+            // 2. It's not under C:\Users at all (e.g., D:\Data — shared data)
+            var usersDir = Path.GetFullPath(Path.Combine(Path.GetPathRoot(normalizedProfile) ?? "C:\\", "Users"));
+
+            if (normalizedPath.StartsWith(usersDir, StringComparison.OrdinalIgnoreCase))
+            {
+                // It's under C:\Users — must be current user's subtree
+                return normalizedPath.StartsWith(normalizedProfile, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return true; // Not under C:\Users, allow (shared drives, etc.)
+        }
+        catch { return true; }
+    }
+
+    /// <summary>DS-PERM-003: Check if a file is EFS-encrypted (returns metadata-only flag).</summary>
+    private static bool IsFileEncrypted(string path)
+    {
+        try
+        {
+            var attrs = File.GetAttributes(path);
+            return (attrs & FileAttributes.Encrypted) == FileAttributes.Encrypted;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>DS-DISK-001/002: Check if disk has sufficient space for indexing operations.</summary>
+    private bool IsDiskPressure()
+    {
+        try
+        {
+            var dbDir = AppContext.BaseDirectory;
+            var driveRoot = Path.GetPathRoot(dbDir) ?? "C:\\";
+            var drive = new DriveInfo(driveRoot);
+            var freePercent = (double)drive.AvailableFreeSpace / drive.TotalSize;
+            return freePercent < 0.05; // Less than 5% free
+        }
+        catch { return false; }
+    }
+
+    // ---- Battery detection (DS-SCH-005) ----
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS status);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus;      // 0=offline(battery), 1=online(AC), 255=unknown
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
+
+    private static bool IsOnBattery()
+    {
+        try
+        {
+            if (GetSystemPowerStatus(out var ps))
+                return ps.ACLineStatus == 0; // 0 = offline (on battery)
+        }
+        catch { }
+        return false;
+    }
+
+    // ---- Deferred scheduling (DS-SCH-007) ----
+
+    private bool IsDeferredTime()
+    {
+        var scheduleMode = _store.GetSetting("scheduleMode").GetAwaiter().GetResult();
+        if (scheduleMode != "scheduled") return false; // Default: no deferral
+
+        var hour = DateTime.Now.Hour;
+        // Default scheduled window: 1am-6am — outside this window = deferred
+        return hour < 1 || hour >= 6;
     }
 
     private static void SetLowPriority()

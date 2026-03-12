@@ -519,6 +519,7 @@ namespace DeepDuplicateFinder
         public DateTimeOffset? StartedAt { get; set; }
         public DateTimeOffset? CompletedAt { get; set; }
         public CourtesyStatusDto? Courtesy { get; set; }
+        public string? SchedulerState { get; set; }
     }
 
     public class CourtesyStatusDto

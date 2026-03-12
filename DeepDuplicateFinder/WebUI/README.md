@@ -1,16 +1,62 @@
-# React + Vite
+# DeepSearch Web UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 frontend for DeepSearch, built with Vite 7 and Tailwind CSS v4.
 
-Currently, two official plugins are available:
+## Architecture
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The web UI operates in two mutually exclusive modes:
 
-## React Compiler
+### Search Mode (default)
+- Full-width layout, no sidebars, no data polling
+- `SearchHome` -- clean search homepage with smart chips
+- `SearchResults` -- results page with SearchOrchestrator pipeline
+- Uses direct `api.*` calls (no DataContext)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Dashboard Mode
+- Sidebar + content layout with DataContext polling
+- `CommandCenter` -- coverage-first dashboard landing
+- `ScanEngine` -- duplicate intelligence views
+- `SmartCleanup` -- cleanup recommendations
+- `SettingsPage` -- configuration with folder coverage table
+- Wrapped in `DataProvider` for 3-tier visibility-aware polling
 
-## Expanding the ESLint configuration
+## Development
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+npm run dev
+```
+
+Dev server starts on `http://localhost:5173` with HMR. Requires the backend service running on `http://localhost:5178`.
+
+## Build
+
+```bash
+npm run build
+```
+
+Production build outputs to `dist/`.
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `src/App.jsx` | Dual-mode router (search vs dashboard) |
+| `src/api.js` | API client (50+ endpoints) |
+| `src/DataContext.jsx` | Dashboard polling tree |
+| `src/pages/SearchHome.jsx` | Search homepage |
+| `src/pages/SearchResults.jsx` | Results + SearchOrchestrator |
+| `src/pages/CommandCenter.jsx` | Coverage-first dashboard |
+| `src/pages/SettingsPage.jsx` | Settings + Startup tab |
+| `src/components/Sidebar.jsx` | Navigation (Search/Dashboard/System) |
+
+## Stack
+
+- React 19 (functional components + hooks)
+- Vite 7 (build tooling)
+- Tailwind CSS v4 (utility-first styling)
+- Lucide React (iconography)
+
+---
+
+Copyright 2026 JaitraLabs. Licensed under Apache 2.0.

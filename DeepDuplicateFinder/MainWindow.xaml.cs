@@ -11,6 +11,8 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
@@ -24,6 +26,102 @@ namespace DeepDuplicateFinder
 {
     public sealed partial class MainWindow : Window
     {
+        // ── P/Invoke for global hotkey (Ctrl+Shift+Space) ──
+        [DllImport("user32.dll")]
+        static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll")]
+        static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        private const int HOTKEY_ID = 0x1001;
+        private const uint MOD_CONTROL = 0x0002;
+        private const uint MOD_SHIFT = 0x0004;
+        private const uint VK_SPACE = 0x20;
+
+        // ── P/Invoke for system tray icon ──
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool Shell_NotifyIcon(uint dwMessage, ref NOTIFYICONDATA lpData);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr CreatePopupMenu();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, nuint uIDNewItem, string? lpNewItem);
+
+        [DllImport("user32.dll")]
+        private static extern bool DestroyMenu(IntPtr hMenu);
+
+        [DllImport("user32.dll")]
+        private static extern int TrackPopupMenu(IntPtr hMenu, uint uFlags, int x, int y, int nReserved, IntPtr hWnd, IntPtr prcRect);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetCursorPos(out POINT lpPoint);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("shell32.dll")]
+        private static extern IntPtr ExtractIcon(IntPtr hInst, string lpszExeFileName, int nIconIndex);
+
+        [DllImport("user32.dll")]
+        private static extern bool DestroyIcon(IntPtr hIcon);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct NOTIFYICONDATA
+        {
+            public int cbSize;
+            public IntPtr hWnd;
+            public int uID;
+            public int uFlags;
+            public int uCallbackMessage;
+            public IntPtr hIcon;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string szTip;
+            public int dwState;
+            public int dwStateMask;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string szInfo;
+            public int uTimeoutOrVersion;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+            public string szInfoTitle;
+            public int dwInfoFlags;
+            public Guid guidItem;
+            public IntPtr hBalloonIcon;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        // Tray constants
+        private const int WM_TRAYICON = 0x8001;
+        private const uint NIM_ADD = 0x00;
+        private const uint NIM_MODIFY = 0x01;
+        private const uint NIM_DELETE = 0x02;
+        private const uint NIF_MESSAGE = 0x01;
+        private const uint NIF_ICON = 0x02;
+        private const uint NIF_TIP = 0x04;
+        private const uint WM_RBUTTONUP = 0x0205;
+        private const uint WM_LBUTTONDBLCLK = 0x0203;
+        private const uint MF_STRING = 0x00;
+        private const uint MF_SEPARATOR = 0x0800;
+        private const uint TPM_BOTTOMALIGN = 0x20;
+        private const uint TPM_LEFTALIGN = 0x00;
+
+        // Menu IDs
+        private const int IDM_SHOW_OVERLAY = 1001;
+        private const int IDM_OPEN_DASHBOARD = 1002;
+        private const int IDM_PAUSE_INDEXING = 1003;
+        private const int IDM_EXIT = 1004;
+
+        private IntPtr _trayIcon;
+        private bool _trayCreated;
+
+        private SearchOverlayWindow? _overlayWindow;
+
         public ObservableCollection<FileResult> Results { get; } = new();
         public ObservableCollection<string> Folders { get; } = new();
 
@@ -145,6 +243,14 @@ namespace DeepDuplicateFinder
             // ── Start UX Telemetry Collection ──
             try { InitTelemetry(); }
             catch (Exception ex) { AppLogger.Error("Telemetry init failed", ex); }
+
+            // ── Register global hotkey (Ctrl+Shift+Space) ──
+            try { RegisterGlobalHotkey(); }
+            catch (Exception ex) { AppLogger.Error("Hotkey registration failed", ex); }
+
+            // ── Create system tray icon ──
+            try { CreateTrayIcon(); }
+            catch (Exception ex) { AppLogger.Error("Tray icon creation failed", ex); }
         }
 
         // =============================================
@@ -4328,11 +4434,235 @@ namespace DeepDuplicateFinder
             return true;
         }
 
+        // =============================================
+        //  GLOBAL HOTKEY (Ctrl+Shift+Space) → Search Overlay
+        // =============================================
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr CallWindowProc(IntPtr lpPrevWndFunc, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        private const int GWLP_WNDPROC = -4;
+        private const uint WM_HOTKEY = 0x0312;
+
+        private IntPtr _prevWndProc;
+        private WndProcDelegate? _wndProcDelegate; // prevent GC collection
+
+        private void RegisterGlobalHotkey()
+        {
+            try
+            {
+                var hwnd = WindowNative.GetWindowHandle(this);
+
+                // Subclass the window to receive WM_HOTKEY messages
+                _wndProcDelegate = new WndProcDelegate(HotkeyWndProc);
+                _prevWndProc = SetWindowLongPtr(hwnd, GWLP_WNDPROC,
+                    Marshal.GetFunctionPointerForDelegate(_wndProcDelegate));
+
+                if (!RegisterHotKey(hwnd, HOTKEY_ID, MOD_CONTROL | MOD_SHIFT, VK_SPACE))
+                {
+                    AppLogger.Info("Global hotkey Ctrl+Shift+Space could not be registered (may be in use by another app)");
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        HotkeyInfoBar.IsOpen = true;
+                    });
+                }
+                else
+                {
+                    AppLogger.Info("Global hotkey Ctrl+Shift+Space registered successfully");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("RegisterGlobalHotkey failed", ex);
+            }
+        }
+
+        private IntPtr HotkeyWndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
+        {
+            if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID)
+            {
+                try
+                {
+                    DispatcherQueue?.TryEnqueue(() =>
+                    {
+                        if (_isClosing) return;
+                        ToggleSearchOverlay();
+                    });
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error("HotkeyWndProc dispatch failed", ex);
+                }
+                return IntPtr.Zero;
+            }
+
+            // ── System tray icon messages ──
+            if (msg == WM_TRAYICON)
+            {
+                var mouseMsg = (uint)(lParam.ToInt64() & 0xFFFF);
+                if (mouseMsg == WM_RBUTTONUP)
+                {
+                    ShowTrayContextMenu();
+                }
+                else if (mouseMsg == WM_LBUTTONDBLCLK)
+                {
+                    // Double-click tray → show main window
+                    DispatcherQueue?.TryEnqueue(() => this.Activate());
+                }
+                return IntPtr.Zero;
+            }
+
+            // ── Tray context menu commands ──
+            const int WM_COMMAND = 0x0111;
+            if (msg == WM_COMMAND)
+            {
+                var id = (int)(wParam.ToInt64() & 0xFFFF);
+                switch (id)
+                {
+                    case IDM_SHOW_OVERLAY:
+                        DispatcherQueue.TryEnqueue(() => ToggleSearchOverlay());
+                        break;
+                    case IDM_OPEN_DASHBOARD:
+                        DispatcherQueue.TryEnqueue(() =>
+                        {
+                            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("http://localhost:5173") { UseShellExecute = true }); }
+                            catch { }
+                        });
+                        break;
+                    case IDM_PAUSE_INDEXING:
+                        DispatcherQueue.TryEnqueue(async () =>
+                        {
+                            try
+                            {
+                                using var http = new HttpClient();
+                                await http.PostAsync("http://127.0.0.1:5178/api/scan/stop", null);
+                            }
+                            catch { }
+                        });
+                        break;
+                    case IDM_EXIT:
+                        DispatcherQueue.TryEnqueue(() => this.Close());
+                        break;
+                }
+                return IntPtr.Zero;
+            }
+
+            return CallWindowProc(_prevWndProc, hWnd, msg, wParam, lParam);
+        }
+
+        private void ToggleSearchOverlay()
+        {
+            try
+            {
+                if (_overlayWindow == null)
+                {
+                    _overlayWindow = new SearchOverlayWindow();
+                }
+                _overlayWindow.Toggle();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ToggleSearchOverlay failed", ex);
+            }
+        }
+
+        private void UnregisterGlobalHotkey()
+        {
+            try
+            {
+                var hwnd = WindowNative.GetWindowHandle(this);
+                UnregisterHotKey(hwnd, HOTKEY_ID);
+            }
+            catch { /* Window may already be disposed */ }
+        }
+
+        // =============================================
+        //  SYSTEM TRAY ICON
+        // =============================================
+
+        private void CreateTrayIcon()
+        {
+            if (_trayCreated) return;
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+
+            // Extract icon from exe
+            var exePath = Environment.ProcessPath ?? "";
+            _trayIcon = ExtractIcon(IntPtr.Zero, exePath, 0);
+
+            var nid = new NOTIFYICONDATA
+            {
+                cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+                hWnd = hwnd,
+                uID = 1,
+                uFlags = (int)(NIF_MESSAGE | NIF_ICON | NIF_TIP),
+                uCallbackMessage = WM_TRAYICON,
+                hIcon = _trayIcon,
+                szTip = "DeepSearch \u2014 Monitoring folders",
+                szInfo = "",
+                szInfoTitle = ""
+            };
+
+            Shell_NotifyIcon(NIM_ADD, ref nid);
+            _trayCreated = true;
+        }
+
+        private void RemoveTrayIcon()
+        {
+            if (!_trayCreated) return;
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+
+            var nid = new NOTIFYICONDATA
+            {
+                cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+                hWnd = hwnd,
+                uID = 1,
+                szTip = "",
+                szInfo = "",
+                szInfoTitle = ""
+            };
+
+            Shell_NotifyIcon(NIM_DELETE, ref nid);
+            _trayCreated = false;
+
+            if (_trayIcon != IntPtr.Zero)
+            {
+                DestroyIcon(_trayIcon);
+                _trayIcon = IntPtr.Zero;
+            }
+        }
+
+        private void ShowTrayContextMenu()
+        {
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            var menu = CreatePopupMenu();
+
+            AppendMenu(menu, MF_STRING, (nuint)IDM_SHOW_OVERLAY, "Show Search Overlay");
+            AppendMenu(menu, MF_STRING, (nuint)IDM_OPEN_DASHBOARD, "Open Dashboard");
+            AppendMenu(menu, MF_SEPARATOR, 0, null);
+            AppendMenu(menu, MF_STRING, (nuint)IDM_PAUSE_INDEXING, "Pause Indexing");
+            AppendMenu(menu, MF_SEPARATOR, 0, null);
+            AppendMenu(menu, MF_STRING, (nuint)IDM_EXIT, "Exit");
+
+            GetCursorPos(out var pt);
+            SetForegroundWindow(hwnd);
+            TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_BOTTOMALIGN, pt.X, pt.Y, 0, hwnd, IntPtr.Zero);
+            DestroyMenu(menu);
+        }
+
         private void Window_Closed(object sender, WindowEventArgs args)
         {
             _isClosing = true; // MUST be first — stops all timer callbacks from touching UI
             try
             {
+                RemoveTrayIcon();
+                UnregisterGlobalHotkey();
                 _pollTimer?.Stop();
                 _telemetryFlushTimer?.Stop();
                 _searchDebounce?.Stop();

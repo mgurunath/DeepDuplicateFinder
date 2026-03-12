@@ -1,104 +1,136 @@
-import { Terminal, Search, ScanLine, Trophy, BarChart3, Cpu, Settings, Zap, FolderOpen, TrendingUp } from 'lucide-react';
+import { Search, Terminal, Cpu, Settings, Zap, FolderOpen, TrendingUp, Sun, Moon, Sparkles, HardDrive, Activity } from 'lucide-react';
 import GlassCard from './GlassCard';
 import StatusBadge from './StatusBadge';
 import DeepSearchLogo from './DeepSearchLogo';
 import { useData } from '../DataContext';
+import { useTheme } from '../ThemeContext';
 
 const navSections = [
   {
-    section: 'CORE',
+    section: 'SEARCH',
     items: [
-      { id: 'command-center', icon: Terminal, label: 'Command Center' },
-      { id: 'search', icon: Search, label: 'Search' },
-      { id: 'scan', icon: ScanLine, label: 'Scan Files' },
+      { id: 'search-home', icon: Search, label: 'Search', exitsDashboard: true },
     ],
   },
   {
-    section: 'AI',
+    section: 'DASHBOARD',
     items: [
-      { id: 'achievements', icon: Trophy, label: 'Achievements' },
-      { id: 'insights', icon: BarChart3, label: 'Data Insights' },
+      { id: 'command-center', icon: Terminal, label: 'Coverage & Status' },
+      { id: 'scan-engine', icon: Cpu, label: 'Duplicate Intelligence' },
+      { id: 'cleanup', icon: Sparkles, label: 'Smart Cleanup' },
+      { id: 'storage', icon: HardDrive, label: 'Storage & Drives' },
     ],
   },
   {
     section: 'SYSTEM',
     items: [
-      { id: 'scan-engine', icon: Cpu, label: 'Scan Engine' },
-      { id: 'settings', icon: Settings, label: 'System Settings' },
+      { id: 'monitor', icon: Activity, label: 'File Monitor' },
+      { id: 'settings', icon: Settings, label: 'Settings' },
     ],
   },
 ];
 
 export default function Sidebar({ currentPage, onNavigate }) {
-  const { profile, aiStatus, folders, setModel, connected } = useData();
+  const { aiStatus, folders, setModel, connected, alerts, coverageSummary } = useData();
+  const { isDark, toggleTheme } = useTheme();
 
-  const displayName = profile?.title || 'DeepSearch User';
-  const subtitle = `Level ${profile?.level || 1} \u2022 ${profile?.title || 'Explorer'}`;
-  const xpText = `${profile?.totalXp || 0}/${profile?.nextLevelXp || 100}`;
-  const progressPct = `${profile?.levelProgressPct || 0}%`;
-  const streakText = `${profile?.currentStreak || 0} Day Streak`;
-  const xpBadgeText = `+${profile?.totalXp || 0} XP`;
+  const unreadAlerts = (alerts || []).filter(a => !a.isRead).length;
+
+  // Coverage summary for sidebar card
+  const cov = coverageSummary || {};
+  const totalFolders = cov.totalFolders || 0;
+  const monitoredCount = cov.monitoredCount || 0;
+  const inProgressCount = cov.inProgressCount || 0;
+  const covPct = totalFolders > 0 ? Math.round((monitoredCount / totalFolders) * 100) : 0;
 
   const aiDotColor = connected && aiStatus?.activeModel ? 'bg-[#00E5A0]' : (connected ? 'bg-gray-500' : 'bg-red-500');
   const aiDotPulse = connected && aiStatus?.activeModel ? 'animate-pulse' : '';
 
   return (
-    <aside className="w-[220px] h-screen bg-[#0C1018] border-r border-[rgba(42,53,85,0.6)] p-4 flex flex-col overflow-y-auto flex-shrink-0">
-      {/* User Profile Card */}
-      <GlassCard className="p-4 mb-6" hover>
-        <div className="flex items-center gap-3 mb-3">
-          <DeepSearchLogo size={44} />
+    <aside
+      className="w-[220px] h-screen border-r p-4 flex flex-col overflow-y-auto flex-shrink-0 transition-colors duration-300"
+      style={{
+        background: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)',
+      }}
+    >
+      {/* DeepSearch Identity + Coverage */}
+      <div className="mb-6">
+        <div className="flex items-center gap-2.5 mb-4 px-1">
+          <DeepSearchLogo size={32} />
           <div>
-            <div className="text-[#F0F4FF] font-semibold text-sm">{displayName}</div>
-            <div className="text-[#5E6B8A] text-xs">{subtitle}</div>
+            <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Deep<span className="font-light">Search</span>
+            </div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Dashboard</div>
           </div>
         </div>
 
-        {/* XP Progress */}
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[#5E6B8A] text-xs">XP Progress</span>
-          <span className="text-[#5E6B8A] text-xs">{xpText}</span>
-        </div>
-        <div className="h-2 bg-[#141B2D] rounded-full mb-3">
-          <div
-            className="h-full bg-gradient-to-r from-[#00E5A0] to-[#00D4FF] rounded-full"
-            style={{ width: progressPct }}
-          />
-        </div>
-
-        {/* Streak Badges */}
-        <div className="flex items-center gap-2">
-          <StatusBadge variant="gold">
-            <Zap className="w-3 h-3" />
-            {streakText}
-          </StatusBadge>
-          <StatusBadge variant="success">{xpBadgeText}</StatusBadge>
-        </div>
-      </GlassCard>
+        {/* Coverage mini-summary */}
+        {totalFolders > 0 && (
+          <GlassCard className="p-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] font-bold tracking-wider" style={{ color: 'var(--text-muted)' }}>COVERAGE</span>
+              <span className="text-[10px] font-semibold" style={{ color: covPct === 100 ? '#00E5A0' : 'var(--accent-cyan)' }}>
+                {covPct}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full mb-2" style={{ background: 'var(--bg-inset)' }}>
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${covPct}%`,
+                  background: covPct === 100
+                    ? '#00E5A0'
+                    : 'linear-gradient(90deg, var(--accent-cyan), #00E5A0)',
+                }}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                {monitoredCount}/{totalFolders} folders
+              </span>
+              {inProgressCount > 0 && (
+                <StatusBadge variant="info">
+                  <span className="text-[9px]">{inProgressCount} indexing</span>
+                </StatusBadge>
+              )}
+            </div>
+          </GlassCard>
+        )}
+      </div>
 
       {/* Navigation Sections */}
       <nav className="flex-1 space-y-4">
         {navSections.map((section) => (
           <div key={section.section}>
-            <div className="text-[#5E6B8A] text-xs font-bold mb-2 px-2">
+            <div className="text-xs font-bold mb-2 px-2" style={{ color: 'var(--text-muted)' }}>
               {section.section}
             </div>
             <div className="space-y-1">
               {section.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = currentPage === item.id;
+                // Show alert badge on File Monitor nav item
+                const showBadge = item.id === 'monitor' && unreadAlerts > 0;
                 return (
                   <button
                     key={item.id}
                     onClick={() => onNavigate(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 border ${
                       isActive
-                        ? 'bg-gradient-to-r from-[rgba(0,212,255,0.15)] to-[rgba(0,229,160,0.15)] text-[#00D4FF] border border-[rgba(0,212,255,0.3)]'
-                        : 'text-[#A8B4D0] hover:bg-[rgba(20,27,45,0.5)] hover:text-[#F0F4FF] border border-transparent'
+                        ? 'bg-gradient-to-r from-[rgba(0,212,255,0.15)] to-[rgba(0,229,160,0.15)] text-[#00D4FF] border-[rgba(0,212,255,0.3)]'
+                        : 'border-transparent hover:bg-[var(--bg-card-inner)]'
                     }`}
+                    style={!isActive ? { color: 'var(--text-secondary)' } : undefined}
                   >
                     <Icon className="w-4 h-4" />
-                    <span className="text-sm">{item.label}</span>
+                    <span className="text-sm flex-1 text-left">{item.label}</span>
+                    {showBadge && (
+                      <span className="w-5 h-5 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center">
+                        {unreadAlerts > 9 ? '9+' : unreadAlerts}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -107,17 +139,32 @@ export default function Sidebar({ currentPage, onNavigate }) {
         ))}
       </nav>
 
+      {/* Theme Toggle */}
+      <button
+        onClick={toggleTheme}
+        className="theme-toggle w-full flex items-center justify-center gap-2 mb-4"
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      >
+        {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        <span className="text-xs font-medium">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+      </button>
+
       {/* AI Engine Card */}
       <GlassCard className="p-3 mb-4">
         <div className="flex items-center gap-2 mb-2">
           <div className={`w-2 h-2 ${aiDotColor} rounded-full ${aiDotPulse}`} />
-          <span className="text-[#F0F4FF] text-xs font-semibold">AI Engine</span>
+          <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>AI Engine</span>
         </div>
         {!connected || !aiStatus?.models?.length ? (
-          <div className="text-[#5E6B8A] text-xs">{!connected ? 'Offline' : 'No LLM'}</div>
+          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{!connected ? 'Offline' : 'No LLM'}</div>
         ) : (
           <select
-            className="w-full bg-[#141B2D] text-[#A8B4D0] text-xs rounded-lg px-2 py-1.5 border border-[rgba(42,53,85,0.8)] outline-none"
+            className="w-full text-xs rounded-lg px-2 py-1.5 outline-none"
+            style={{
+              background: 'var(--bg-inset)',
+              color: 'var(--text-secondary)',
+              border: '1px solid var(--border-subtle)',
+            }}
             value={aiStatus?.activeModel || ''}
             onChange={(e) => setModel(e.target.value)}
           >
@@ -128,31 +175,29 @@ export default function Sidebar({ currentPage, onNavigate }) {
         )}
       </GlassCard>
 
-      {/* Watched Folders Card */}
+      {/* Monitored Folders */}
       <GlassCard className="p-3">
-        <div className="flex items-center gap-2 mb-3">
-          <FolderOpen className="w-4 h-4 text-[#00D4FF]" />
-          <span className="text-[#F0F4FF] text-xs font-semibold">Watched Folders</span>
+        <div className="flex items-center gap-2 mb-2">
+          <FolderOpen className="w-3.5 h-3.5" style={{ color: 'var(--accent-cyan)' }} />
+          <span className="text-[10px] font-bold tracking-wider" style={{ color: 'var(--text-muted)' }}>MONITORED</span>
         </div>
-        <div className="space-y-2">
-          {(folders || []).map((folder, idx) => {
+        <div className="space-y-1.5">
+          {(folders || []).slice(0, 6).map((folder, idx) => {
             const folderPath = typeof folder === 'string' ? folder : folder?.path || '';
             const folderName = folderPath.split(/[/\\]/).filter(Boolean).pop() || folderPath;
-            const fileCount = typeof folder === 'object' ? folder?.fileCount : null;
             return (
-              <div key={folderPath || idx} className="flex items-center justify-between">
-                <span className="text-[#A8B4D0] text-xs">{folderName}</span>
-                <div className="text-right">
-                  {fileCount != null && <div className="text-[#F0F4FF] text-xs">{fileCount.toLocaleString()} files</div>}
-                </div>
+              <div key={folderPath || idx} className="flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#00E5A0' }} />
+                <span className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>{folderName}</span>
               </div>
             );
           })}
+          {(folders || []).length > 6 && (
+            <span className="text-[10px] pl-3.5" style={{ color: 'var(--text-muted)' }}>
+              +{(folders || []).length - 6} more
+            </span>
+          )}
         </div>
-        <button className="w-full flex items-center justify-center gap-1 mt-3 text-[#00D4FF] text-xs hover:text-[#00E5A0] transition-colors duration-200">
-          <TrendingUp className="w-3 h-3" />
-          View All
-        </button>
       </GlassCard>
     </aside>
   );

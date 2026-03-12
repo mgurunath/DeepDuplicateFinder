@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepSearch &mdash; Functional Specification Document</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #FFFFFF;
+      color: #333333;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 50px 40px;
+      color: #333333;
+    }
+    h1 {
+      color: #333333;
+      font-size: 32px;
+      text-align: center;
+      border-bottom: 2px solid #DDDDDD;
+      padding-bottom: 20px;
+      margin-bottom: 10px;
+    }
+    h2 {
+      color: #0066FF;
+      font-size: 24px;
+      margin-top: 40px;
+      margin-bottom: 12px;
+    }
+    h3 {
+      color: #333333;
+      font-size: 20px;
+      margin-top: 25px;
+      margin-bottom: 8px;
+    }
+    h4 {
+      color: #333333;
+      font-size: 17px;
+      margin-top: 18px;
+      margin-bottom: 6px;
+    }
+    p { margin-bottom: 12px; }
+    ul, ol { margin-bottom: 12px; padding-left: 28px; }
+    li { margin-bottom: 6px; }
+    hr {
+      border: 0;
+      height: 1px;
+      background-color: #DDDDDD;
+      margin-top: 50px;
+      margin-bottom: 30px;
+    }
+    .accent-block {
+      border-left: 4px solid #0066FF;
+      padding-left: 15px;
+      margin: 15px 0;
+    }
+    .secondary { color: #555555; }
+    code {
+      background-color: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    pre {
+      background-color: #f0f0f0;
+      padding: 14px 18px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    pre code { background: none; padding: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+    th, td {
+      border: 1px solid #DDDDDD;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 15px;
+    }
+    th {
+      background-color: #f8f9fa;
+      font-weight: 600;
+    }
+    .footer {
+      margin-top: 60px;
+      padding-top: 20px;
+      border-top: 1px solid #DDDDDD;
+    }
+    .doc-control-table td:first-child {
+      width: 180px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .req-id {
+      font-weight: 700;
+      color: #0066FF;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Logo -->
+  <div style="text-align: center; margin-bottom: 50px;">
+    <img src="../JaitraLabs.png" alt="Jaitra Labs" style="max-width: 250px;">
+  </div>
+
+  <h1>DeepSearch &mdash; Functional Specification Document</h1>
+  <p style="text-align: center; color: #555555; font-size: 14px; margin-bottom: 30px;">
+    Local-First Background File Intelligence Service
+  </p>
+
+  <!-- ================================================================ -->
+  <!-- 1. DOCUMENT CONTROL                                               -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>1. Document Control</h2>
+
+  <table class="doc-control-table">
+    <tr><td>Document ID</td><td>DS-FSD-001</td></tr>
+    <tr><td>Title</td><td>DeepSearch Functional Specification Document</td></tr>
+    <tr><td>Version</td><td>1.0</td></tr>
+    <tr><td>Date</td><td>2026-03-08</td></tr>
+    <tr><td>Author</td><td>JaitraLabs Engineering</td></tr>
+    <tr><td>Status</td><td>Approved</td></tr>
+    <tr><td>Classification</td><td>Internal &mdash; Engineering</td></tr>
+    <tr><td>License</td><td>Apache License 2.0</td></tr>
+  </table>
+
+  <h3>Revision History</h3>
+  <table>
+    <thead><tr><th>Version</th><th>Date</th><th>Author</th><th>Changes</th></tr></thead>
+    <tbody>
+      <tr><td>1.0</td><td>2026-03-08</td><td>JaitraLabs Engineering</td><td>Initial release &mdash; full functional specification</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ================================================================ -->
+  <!-- 2. EXECUTIVE SUMMARY                                              -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>2. Executive Summary</h2>
+
+  <p>
+    DeepSearch is a local-first, privacy-first background file intelligence platform that automatically
+    discovers, indexes, and analyses every file on a user's machine. It operates as a zero-configuration
+    background service paired with three complementary user interfaces: a global hotkey overlay, a
+    web-based search homepage, and a full-featured dashboard.
+  </p>
+  <p>
+    The platform provides exact and near-duplicate detection (SHA-256, perceptual hashing, block-level
+    containment), full-text search (SQLite FTS5), content extraction from office documents (PDF, DOCX,
+    XLSX, PPTX), local AI intelligence via Ollama, and a gamification layer that rewards good file hygiene.
+    All processing happens on <code>localhost</code> &mdash; no cloud accounts, no telemetry, no file uploads.
+  </p>
+
+  <div class="accent-block">
+    <strong>Key Differentiators:</strong> Zero configuration, background-first indexing, CPU governor
+    with courtesy mode, three search surfaces, local-only AI, and full offline operation.
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- 3. PRODUCT OVERVIEW                                               -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>3. Product Overview</h2>
+
+  <h3>3.1 Vision</h3>
+  <p>
+    To give every user instant, intelligent access to every file on their machine &mdash; without requiring
+    configuration, cloud services, or any change to their workflow.
+  </p>
+
+  <h3>3.2 Goals</h3>
+  <ol>
+    <li>Provide a zero-configuration experience: install and search within minutes.</li>
+    <li>Reclaim wasted storage through intelligent duplicate detection and cleanup recommendations.</li>
+    <li>Never disrupt the user's workflow via CPU governance, courtesy mode, and battery protection.</li>
+    <li>Maintain absolute privacy: all data stays on localhost, no telemetry, no cloud dependency.</li>
+    <li>Offer three complementary search surfaces for different contexts (overlay, web search, dashboard).</li>
+  </ol>
+
+  <h3>3.3 Target Users</h3>
+  <table>
+    <thead><tr><th>Persona</th><th>Description</th><th>Primary Use Case</th></tr></thead>
+    <tbody>
+      <tr><td>Power User</td><td>Developer or content creator with large file collections</td><td>Rapid file search, duplicate cleanup, storage analytics</td></tr>
+      <tr><td>Knowledge Worker</td><td>Office professional managing documents across projects</td><td>Document search, content extraction, AI queries</td></tr>
+      <tr><td>Casual User</td><td>Home user wanting to reclaim disk space</td><td>Smart cleanup, duplicate deletion, gamification</td></tr>
+      <tr><td>Privacy-Conscious User</td><td>User who avoids cloud-based search tools</td><td>Local-only indexing, PIN lock, no telemetry</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.4 Technology Stack</h3>
+  <table>
+    <thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Backend Service</td><td>ASP.NET Core (.NET 8)</td><td>REST API, scan orchestration, indexing</td></tr>
+      <tr><td>Database</td><td>SQLite + Dapper + FTS5</td><td>File index, settings, full-text search</td></tr>
+      <tr><td>AI Engine</td><td>Ollama (local LLM)</td><td>Natural language queries, insights, risk assessment</td></tr>
+      <tr><td>Web Frontend</td><td>React 19 + Vite 7 + Tailwind v4</td><td>Search homepage, dashboard, analytics</td></tr>
+      <tr><td>Desktop Client</td><td>WinUI 3 (Windows App SDK)</td><td>Global hotkey overlay, system tray</td></tr>
+      <tr><td>Icons</td><td>Lucide React</td><td>UI iconography</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.5 Architecture Overview</h3>
+  <pre><code>+---------------------------------------------------------------+
+|                      DeepSearch Platform                       |
++---------------------------------------------------------------+
+|  +-------------------+    +---------------------+              |
+|  | WinUI 3 Desktop   |    |  React 19 WebUI     |              |
+|  | Hotkey Overlay     |    |  Search + Dashboard |              |
+|  | System Tray        |    |  (Vite 7 + Tailwind)|              |
+|  +--------+----------+    +---------+-----------+              |
+|           |                         |                          |
+|           +-----------+-------------+                          |
+|                       |                                        |
+|             +---------v-----------+                            |
+|             | ASP.NET Core API    |                            |
+|             | (localhost:5178)    |                            |
+|             | 50+ REST endpoints |                            |
+|             +---------+-----------+                            |
+|                       |                                        |
+|        +--------------+--------------+                         |
+|        |              |              |                         |
+|   +----v-----+  +-----v------+ +----v-----------+             |
+|   |  SQLite  |  | IndexWorker| | Intelligence   |             |
+|   |  + Dapper|  | + CPU Gov  | | Engine (Ollama)|             |
+|   |  + FTS5  |  | + Watchers | | + LLM Router   |             |
+|   +----------+  +------+-----+ +----------------+             |
+|                        |                                       |
+|               +--------v--------+                              |
+|               | Folder Coverage  |                             |
+|               | State Machine    |                             |
+|               +-----------------+                              |
++---------------------------------------------------------------+</code></pre>
+
+  <!-- ================================================================ -->
+  <!-- 4. FUNCTIONAL REQUIREMENTS                                        -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>4. Functional Requirements</h2>
+
+  <!-- FR-SVC -->
+  <h3>4.1 FR-SVC: Service Lifecycle</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-SVC-001</td>
+        <td>Background Service</td>
+        <td>
+          The <code>IndexWorker</code> class extends <code>BackgroundService</code> and runs as a
+          long-lived hosted service within the ASP.NET Core process. On startup it calls
+          <code>await Task.Yield()</code> to avoid blocking API readiness.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SVC-002</td>
+        <td>Zero-Config Auto-Discovery</td>
+        <td>
+          If no roots are configured on first run, the service auto-discovers user profile folders
+          (Documents, Downloads, Pictures, Videos, Music, Desktop) via
+          <code>TieredIndexConfig.LibraryPaths</code>. Each folder is registered in
+          <code>folder_coverage</code> with <code>source = 'auto'</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SVC-003</td>
+        <td>Root Seeding</td>
+        <td>
+          On first run the system calls <code>SeedRootsIfEmpty()</code> to populate the
+          <code>roots</code> table from configuration. Subsequent folder additions/removals use the
+          REST API (<code>/api/folders/add</code>, <code>/api/folders/remove</code>).
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SVC-004</td>
+        <td>Auto-Scan on First Run</td>
+        <td>
+          When the database is empty (<code>GetIndexedFileCount() == 0</code>) and at least one root
+          exists, the service triggers an initial scan automatically without user intervention.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SVC-005</td>
+        <td>Crash Recovery &mdash; Auto-Resume</td>
+        <td>
+          If the previous scan run was interrupted (started but never completed), the service
+          detects this via <code>HasIncompleteScan()</code> and automatically resumes scanning.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SVC-006</td>
+        <td>Settings Persistence</td>
+        <td>
+          Runtime settings (CPU cap, courtesy mode, hidden files policy) are persisted to the SQLite
+          <code>settings</code> table and restored on service restart.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SVC-007</td>
+        <td>API Binding</td>
+        <td>
+          The service exposes 50+ REST endpoints on <code>http://localhost:5178</code>. All endpoints
+          use JSON request/response with <code>Content-Type: application/json</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-SCAN -->
+  <h3>4.2 FR-SCAN: Scan Pipeline</h3>
+
+  <div class="accent-block">
+    <strong>Pipeline Method:</strong> <code>RunMultiPassScanAsync()</code> in <code>IndexWorker.cs</code>
+    implements a 5-pass scanning pipeline with adaptive concurrency and per-root folder coverage tracking.
+  </div>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-SCAN-001</td>
+        <td>Pass 1 &mdash; Incremental Catalog</td>
+        <td>
+          Parallel enumeration of all root directories. Loads known file paths and modification times
+          from the database via <code>GetKnownFilesIndex()</code>, then enumerates disk files. Only
+          new or changed files (different mtime) are upserted via a bounded
+          <code>Channel&lt;T&gt;</code> with batch size of 2,000 records. Unchanged files are skipped
+          entirely. Stale entries (files no longer on disk) are pruned. Per-root file counts are
+          batch-updated to <code>folder_coverage</code> every 500 files. Sets
+          <code>_sig.Phase = "Pass 1: Cataloging"</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-002</td>
+        <td>Pass 2 &mdash; Content Hashing</td>
+        <td>
+          Producer-consumer pipeline with batched database writes and skip-unchanged logic.
+          Computes SHA-256 hashes for all catalogued files. Adaptive concurrency is based on the CPU
+          slider setting (5&ndash;25% = 2 threads; 25&ndash;50% = 4; 50&ndash;75% = 8; 75&ndash;95% = 16).
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-003</td>
+        <td>Pass 3 &mdash; Deep Content Analysis</td>
+        <td>
+          Extracts text content from supported file types (PDF, DOCX, XLSX, PPTX) via the
+          <code>ContentAnalyzer</code> class and indexes the extracted text into the SQLite FTS5
+          virtual table (<code>file_content_fts</code>) for full-text search. Also computes
+          perceptual hashes for image files.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-004</td>
+        <td>Pass 4 &mdash; Near-Duplicate Grouping</td>
+        <td>
+          The <code>NearDuplicateDetector</code> class analyses files for near-duplicate relationships
+          (renamed files, slightly modified content) and groups them for presentation in the UI.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-005</td>
+        <td>Pass 5 &mdash; Block Hashing (Containment)</td>
+        <td>
+          Computes block-level hashes <em>only</em> for files that have duplicate SHA-256 values
+          (deferred from Pass 2). Block hashes are stored in the <code>blocks</code> table
+          (<code>file_id</code>, <code>block_index</code>, <code>block_hash</code>,
+          <code>block_size</code>) and used for subset/containment detection.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-006</td>
+        <td>Scan Options</td>
+        <td>
+          The <code>ScanOptions</code> record supports: <code>DeepScan</code> (boolean, default true),
+          <code>SkipSmallFiles</code> (boolean, default false), and <code>SmallFileThreshold</code>
+          (long, default 64 KB).
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-007</td>
+        <td>Hidden Files Policy</td>
+        <td>
+          Controlled by the <code>_includeHiddenFiles</code> flag (default: exclude). Configurable at
+          runtime via <code>POST /api/settings/hidden-files</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SCAN-008</td>
+        <td>Scan Run Tracking</td>
+        <td>
+          Each scan is recorded in the <code>scan_runs</code> table with <code>started_at</code>,
+          <code>completed_at</code>, <code>files_scanned</code>, <code>files_hashed</code>, and
+          <code>errors</code>. History is queryable via <code>GET /api/scan/history</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-SCH -->
+  <h3>4.3 FR-SCH: Scheduler State Machine</h3>
+
+  <p>
+    The <code>SchedulerState</code> enum (defined in <code>IndexWorker.cs</code>) governs the
+    behaviour of the scan engine. The current state is exposed via
+    <code>IndexWorker.CurrentSchedulerState</code> and reported through the
+    <code>GET /api/progress</code> endpoint.
+  </p>
+
+  <table>
+    <thead><tr><th>State</th><th>Value</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>Idle</code></td><td>0</td><td>No scan in progress. The service is waiting for a scan request or watcher events.</td></tr>
+      <tr><td><code>Running</code></td><td>1</td><td>An active scan is in progress at the configured CPU cap.</td></tr>
+      <tr><td><code>LowImpact</code></td><td>2</td><td>Scan is running but automatically throttled to minimize system impact (e.g., user is active).</td></tr>
+      <tr><td><code>CourtesyPaused</code></td><td>3</td><td>Scan is paused because the user is actively using the machine and courtesy mode is enabled.</td></tr>
+      <tr><td><code>BatteryProtected</code></td><td>4</td><td>Scan is paused because the device is running on battery power.</td></tr>
+      <tr><td><code>Paused</code></td><td>5</td><td>Scan was explicitly paused by the user via <code>POST /api/scan/stop</code>.</td></tr>
+      <tr><td><code>Deferred</code></td><td>6</td><td>Scan is deferred &mdash; outside the user's configured scanning hours. Re-checks every 60 seconds.</td></tr>
+      <tr><td><code>Monitoring</code></td><td>7</td><td>Initial scan is complete. <code>FileSystemWatcher</code> instances are active for real-time change detection.</td></tr>
+      <tr><td><code>Error</code></td><td>8</td><td>The scan encountered an unrecoverable error. Details are logged and exposed via diagnostics.</td></tr>
+    </tbody>
+  </table>
+
+  <h4>State Transitions</h4>
+  <pre><code>Idle --[scan requested]--> Running
+Running --[courtesy trigger]--> CourtesyPaused
+Running --[battery detected]--> BatteryProtected
+Running --[user pauses]--> Paused
+Running --[outside hours]--> Deferred
+Running --[scan completes]--> Monitoring
+Running --[error]--> Error
+CourtesyPaused --[user idle]--> Running
+BatteryProtected --[AC power]--> Running
+Paused --[user resumes]--> Running
+Deferred --[window opens]--> Running
+Monitoring --[watcher event]--> Running
+Error --[scan requested]--> Running</code></pre>
+
+  <!-- FR-COV -->
+  <h3>4.4 FR-COV: Coverage Tracking</h3>
+
+  <div class="accent-block">
+    <strong>Schema:</strong> The <code>folder_coverage</code> table tracks per-folder indexing status
+    and progress, enabling the UI to display precise coverage information.
+  </div>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-COV-001</td>
+        <td>Coverage Schema</td>
+        <td>
+          The <code>folder_coverage</code> table contains: <code>id</code> (PK),
+          <code>path</code> (TEXT UNIQUE), <code>display_name</code> (TEXT),
+          <code>stage</code> (INTEGER, default 1), <code>status</code> (TEXT, default 'pending'),
+          <code>source</code> (TEXT, default 'auto'), <code>files_total</code> (INTEGER),
+          <code>files_indexed</code> (INTEGER), <code>files_hashed</code> (INTEGER),
+          <code>size_total_bytes</code> (INTEGER), <code>last_scan_utc</code> (TEXT),
+          <code>monitoring</code> (INTEGER, default 1), <code>user_disabled</code> (INTEGER, default 0),
+          <code>last_error</code> (TEXT). Indexed on <code>status</code> and <code>stage</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-COV-002</td>
+        <td>Folder Stages</td>
+        <td>
+          Folders are assigned priority stages via <code>TieredIndexConfig.ClassifyFolder()</code>:
+          Stage 1 = Library folders (Documents, Downloads, Pictures, etc.),
+          Stage 2 = User Data,
+          Stage 3 = Other. Higher-priority stages are scanned first.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-COV-003</td>
+        <td>Status Values</td>
+        <td>
+          Folder status progresses through: <code>pending</code> &rarr; <code>cataloging</code> &rarr;
+          <code>hashing</code> &rarr; <code>monitoring</code>. Additional values include
+          <code>error</code> and <code>disabled</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-COV-004</td>
+        <td>Coverage API</td>
+        <td>
+          <code>GET /api/coverage</code> &mdash; full folder coverage list.<br>
+          <code>GET /api/coverage/summary</code> &mdash; aggregated summary.<br>
+          <code>POST /api/coverage/defer</code> &mdash; defer a folder.<br>
+          <code>POST /api/coverage/exclude</code> &mdash; exclude a folder from scanning.<br>
+          <code>POST /api/coverage/include</code> &mdash; re-include a previously excluded folder.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-COV-005</td>
+        <td>Real-Time Progress Updates</td>
+        <td>
+          During Pass 1, per-root file counts (<code>files_total</code>, <code>files_indexed</code>,
+          <code>size_total_bytes</code>) are batch-updated to <code>folder_coverage</code> every 500
+          files to provide real-time progress feedback in the UI.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-SEARCH -->
+  <h3>4.5 FR-SEARCH: Search</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-SEARCH-001</td>
+        <td>Full-Text Search</td>
+        <td>
+          The system uses SQLite FTS5 for full-text search across file names, paths, and extracted
+          content. The search API is exposed at <code>GET /api/search?q={query}</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-002</td>
+        <td>Power Operators</td>
+        <td>
+          The <code>SearchOrchestrator</code> (in <code>SearchResults.jsx</code>) detects power
+          operators in queries: <code>size:</code>, <code>ext:</code>, <code>type:</code>,
+          <code>mtime:</code>, <code>path:</code>. When present, queries are routed to specialized
+          filter logic rather than AI.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-003</td>
+        <td>Natural Language Detection</td>
+        <td>
+          The system detects natural language queries using starter pattern matching (e.g., "where",
+          "what", "which", "find", "show", "list") and NL filler word counting. Natural language
+          queries are routed to the AI intelligence layer via <code>POST /api/intelligence/query</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-004</td>
+        <td>SearchOrchestrator Pipeline</td>
+        <td>
+          Implements a 5-step pipeline:<br>
+          1. <strong>Parse</strong> &mdash; detect power operators vs. natural language vs. plain text<br>
+          2. <strong>Execute</strong> &mdash; parallel text search + AI query<br>
+          3. <strong>Merge &amp; Rank</strong> &mdash; filename &gt; path &gt; content &gt; AI, deduplicated by path<br>
+          4. <strong>Filter</strong> &mdash; client-side filtering by type category<br>
+          5. <strong>Incomplete Index Banner</strong> &mdash; shows warning if folders are still indexing
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-005</td>
+        <td>Filter Chips</td>
+        <td>
+          The search results page displays filter chips: <code>All</code>, <code>Documents</code>,
+          <code>Images</code>, <code>Videos</code>, <code>Archives</code>, <code>Large Files</code>.
+          File types are classified into categories (documents, images, videos, audio, archives)
+          based on extension mapping in <code>EXT_CATEGORIES</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-006</td>
+        <td>Type Intent Detection</td>
+        <td>
+          Natural language queries are analysed for type intent using synonym mapping (e.g., "photo"
+          and "picture" map to the images category; "movie" and "clip" map to videos). This
+          auto-applies the correct filter chip.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-007</td>
+        <td>File Preview</td>
+        <td>
+          The <code>FilePreview</code> component provides inline preview for search results. The
+          backend serves preview content via <code>GET /api/file/preview?path={path}</code>,
+          restricted to files within watched roots for security.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SEARCH-008</td>
+        <td>Search History</td>
+        <td>
+          Previous searches are tracked and retrievable via
+          <code>GET /api/search/history?limit={n}</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-DUP -->
+  <h3>4.6 FR-DUP: Duplicate Detection</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-DUP-001</td>
+        <td>Exact Duplicates</td>
+        <td>
+          Files with identical SHA-256 hashes are grouped as exact duplicates. Retrieved via
+          <code>GET /api/dupes/exact?minCount={n}</code>. A covering index
+          (<code>idx_files_sha_cover</code>) on <code>sha256, size, ext, path</code> avoids full
+          table scans.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-DUP-002</td>
+        <td>Near Duplicates</td>
+        <td>
+          The <code>NearDuplicateDetector</code> identifies files that are renamed or slightly
+          modified versions of each other. Results are retrieved via
+          <code>GET /api/dupes/near</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-DUP-003</td>
+        <td>Folder-Level Duplicates</td>
+        <td>
+          Entire directories with overlapping content are detected and reported via
+          <code>GET /api/dupes/folders</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-DUP-004</td>
+        <td>Video Overlap Detection</td>
+        <td>
+          Video files with overlapping content are detected using frame analysis (requires FFmpeg).
+          Results are exposed via <code>GET /api/dupes/video-overlaps</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-DUP-005</td>
+        <td>Containment / Subset Detection</td>
+        <td>
+          Block-level hashing (stored in the <code>blocks</code> table) enables detection of files
+          that are subsets of or contained within other files. Results are retrieved via
+          <code>GET /api/dupes/contains?minBlocks={n}</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-DUP-006</td>
+        <td>Duplicate Deletion</td>
+        <td>
+          Users can select duplicates for deletion via
+          <code>POST /api/dupes/delete-selected</code>. The delete mode (recycle bin vs. permanent)
+          is configurable via <code>POST /api/settings/delete-mode</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-DUP-007</td>
+        <td>Duplicate Export</td>
+        <td>
+          Duplicate reports can be exported via
+          <code>GET /api/export/duplicates?format={csv|json}</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-UI-WEB -->
+  <h3>4.7 FR-UI-WEB: Web UI</h3>
+
+  <div class="accent-block">
+    <strong>Dual-Mode Architecture:</strong> The <code>App.jsx</code> root component implements a
+    dual-mode router. Search mode pages (<code>SearchHome</code>, <code>SearchResults</code>) render
+    full-width without sidebars and without the <code>DataContext</code> polling tree. Dashboard mode
+    pages render within sidebars and the full <code>DataProvider</code> context.
+  </div>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-UI-WEB-001</td>
+        <td>Splash Screen</td>
+        <td>
+          The <code>SplashScreen</code> component displays once per session (tracked via
+          <code>sessionStorage</code> key <code>deepsearch-splash-seen</code>).
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WEB-002</td>
+        <td>Search Homepage</td>
+        <td>
+          The <code>SearchHome</code> component provides a clean, minimal search interface.
+          Features: auto-focused search input, <code>Ctrl+K</code> keyboard shortcut, smart chips
+          (Recent Documents, Large Duplicates, Similar Images, Wasted Space, Duplicate Videos),
+          lightweight 30-second polling that pauses when the browser tab is hidden, and a status
+          line showing indexing progress and folder coverage.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WEB-003</td>
+        <td>Search Results Page</td>
+        <td>
+          The <code>SearchResults</code> component implements the SearchOrchestrator contract with
+          filter chips, file type badges, copy-path functionality, inline file preview, and AI
+          answer display. Lazy-loaded via React <code>lazy()</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WEB-004</td>
+        <td>Dashboard Pages (9 Pages)</td>
+        <td>
+          The dashboard mode provides the following pages:<br>
+          1. <strong>CommandCenter</strong> &mdash; coverage-first dashboard (eagerly loaded)<br>
+          2. <strong>ScanEngine</strong> &mdash; duplicate intelligence (eagerly loaded)<br>
+          3. <strong>SettingsPage</strong> &mdash; configuration and folder coverage table (eagerly loaded)<br>
+          4. <strong>SmartCleanup</strong> &mdash; cleanup recommendations (lazy loaded)<br>
+          5. <strong>StorageTimeline</strong> &mdash; storage analytics (lazy loaded)<br>
+          6. <strong>FileMonitor</strong> &mdash; real-time file system monitoring (lazy loaded)<br>
+          7. <strong>Achievements</strong> &mdash; gamification achievements (lazy loaded)<br>
+          8. <strong>DataInsights</strong> &mdash; AI-powered data insights (lazy loaded)<br>
+          9. <strong>SearchResults</strong> &mdash; also accessible from dashboard context (lazy loaded)
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WEB-005</td>
+        <td>Code Splitting</td>
+        <td>
+          Core dashboard pages (<code>CommandCenter</code>, <code>ScanEngine</code>,
+          <code>SettingsPage</code>) are eagerly loaded. All other pages use React
+          <code>lazy()</code> with a <code>Suspense</code> fallback spinner for code splitting.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WEB-006</td>
+        <td>DataContext Polling</td>
+        <td>
+          The <code>DataProvider</code> component implements 3-tier, visibility-aware polling:<br>
+          <strong>Fast (3s):</strong> progress, stats, settings, folders, profile, AI status, diagnostics<br>
+          <strong>Medium (15s):</strong> smart folders, alerts, storage status, cloud status, content categories, folder coverage<br>
+          <strong>Slow (30s):</strong> recommendations, deep insights, achievements, missions, XP feed, scan history, file types, auto-tune<br>
+          <strong>Lazy (on-demand):</strong> search history, indexing config<br>
+          All polling pauses when the browser tab is hidden.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WEB-007</td>
+        <td>Navigation &amp; Transitions</td>
+        <td>
+          Page navigation uses a 150ms opacity transition via <code>isTransitioning</code> state.
+          The <code>navigate()</code> callback prevents redundant navigation to the current page.
+          The <code>Sidebar</code> and <code>RightSidebar</code> components are only rendered in
+          dashboard mode.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-UI-WIN -->
+  <h3>4.8 FR-UI-WIN: WinUI Overlay</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-UI-WIN-001</td>
+        <td>Global Hotkey</td>
+        <td>
+          The <code>MainWindow</code> registers a global hotkey (<code>Ctrl+Shift+Space</code>) via
+          <code>RegisterHotKey</code> (Win32 P/Invoke) with <code>MOD_CONTROL | MOD_SHIFT</code>
+          and <code>VK_SPACE</code>. Pressing the hotkey toggles the
+          <code>SearchOverlayWindow</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WIN-002</td>
+        <td>Search Overlay Window</td>
+        <td>
+          The <code>SearchOverlayWindow</code> is an always-on-top, transparent overlay that provides:
+          instant search with debounced API calls to the backend, keyboard navigation (Arrow Up/Down
+          to select results, Enter to open, Escape to dismiss), and an observable result list via
+          <code>ObservableCollection&lt;OverlaySearchResult&gt;</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WIN-003</td>
+        <td>System Tray</td>
+        <td>
+          The <code>MainWindow</code> creates a system tray icon via <code>Shell_NotifyIcon</code>
+          (Win32 P/Invoke) with a context menu providing quick actions: Show Overlay, Open Dashboard,
+          Pause Indexing, and Exit. Right-click opens the context menu via <code>TrackPopupMenu</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WIN-004</td>
+        <td>Single-Instance Enforcement</td>
+        <td>
+          The <code>App.xaml.cs</code> acquires a named mutex
+          (<code>Global\DeepSearch_SingleInstance</code>) at launch. If another instance is already
+          running, the new instance exits immediately via <code>Environment.Exit(0)</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WIN-005</td>
+        <td>Background Mode</td>
+        <td>
+          When launched with the <code>--background</code> command-line flag
+          (<code>App.IsBackgroundMode</code>), the application starts in tray-only mode without
+          showing the main window. This is the intended mode for Windows startup registration.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WIN-006</td>
+        <td>First-Run Detection</td>
+        <td>
+          On first launch, <code>App.IsFirstRun</code> is set to <code>true</code> using a
+          registry check at <code>HKCU\SOFTWARE\DeepSearch\FirstRunComplete</code>. This enables
+          the main window to show a welcome notification.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-UI-WIN-007</td>
+        <td>Scheduler Status Display</td>
+        <td>
+          The overlay window displays a scheduler status label (e.g., "Idle", "Running") fetched
+          from the backend, providing at-a-glance indexing status.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-API -->
+  <h3>4.9 FR-API: REST API</h3>
+
+  <p>
+    The following table enumerates all REST API endpoints as defined in <code>api.js</code>
+    (client-side) and <code>Program.cs</code> (server-side). All endpoints are prefixed with
+    <code>/api</code> and served on <code>http://localhost:5178</code>.
+  </p>
+
+  <table>
+    <thead><tr><th>Category</th><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+    <tbody>
+      <!-- Health -->
+      <tr><td>Health</td><td>GET</td><td><code>/api/health</code></td><td>Service health check</td></tr>
+
+      <!-- Progress & Stats -->
+      <tr><td>Progress</td><td>GET</td><td><code>/api/progress</code></td><td>Current scan progress and scheduler state</td></tr>
+      <tr><td>Stats</td><td>GET</td><td><code>/api/stats</code></td><td>Global indexing statistics</td></tr>
+      <tr><td>Stats</td><td>GET</td><td><code>/api/stats/types</code></td><td>File type distribution breakdown</td></tr>
+
+      <!-- Scan Control -->
+      <tr><td>Scan</td><td>POST</td><td><code>/api/scan/start</code></td><td>Start a new scan with optional <code>ScanOptions</code></td></tr>
+      <tr><td>Scan</td><td>POST</td><td><code>/api/scan/stop</code></td><td>Stop/pause the current scan</td></tr>
+      <tr><td>Scan</td><td>POST</td><td><code>/api/scan/prune</code></td><td>Prune stale entries from the index</td></tr>
+      <tr><td>Scan</td><td>GET</td><td><code>/api/scan/history</code></td><td>Scan run history (limit parameter)</td></tr>
+
+      <!-- Folders -->
+      <tr><td>Folders</td><td>GET</td><td><code>/api/folders</code></td><td>List watched folders</td></tr>
+      <tr><td>Folders</td><td>POST</td><td><code>/api/folders/add</code></td><td>Add a folder to watch</td></tr>
+      <tr><td>Folders</td><td>POST</td><td><code>/api/folders/remove</code></td><td>Remove a folder from watch list</td></tr>
+
+      <!-- Duplicates -->
+      <tr><td>Duplicates</td><td>GET</td><td><code>/api/dupes/exact</code></td><td>Exact duplicate groups (SHA-256)</td></tr>
+      <tr><td>Duplicates</td><td>GET</td><td><code>/api/dupes/near</code></td><td>Near-duplicate groups</td></tr>
+      <tr><td>Duplicates</td><td>GET</td><td><code>/api/dupes/folders</code></td><td>Folder-level duplicates</td></tr>
+      <tr><td>Duplicates</td><td>GET</td><td><code>/api/dupes/video-overlaps</code></td><td>Video overlap detection</td></tr>
+      <tr><td>Duplicates</td><td>GET</td><td><code>/api/dupes/contains</code></td><td>Containment/subset duplicates</td></tr>
+      <tr><td>Duplicates</td><td>POST</td><td><code>/api/dupes/delete-selected</code></td><td>Delete selected duplicates</td></tr>
+
+      <!-- Search -->
+      <tr><td>Search</td><td>GET</td><td><code>/api/search</code></td><td>Full-text search (query parameter <code>q</code>)</td></tr>
+      <tr><td>Search</td><td>GET</td><td><code>/api/search/history</code></td><td>Search history (limit parameter)</td></tr>
+
+      <!-- Settings -->
+      <tr><td>Settings</td><td>GET</td><td><code>/api/settings</code></td><td>Current settings</td></tr>
+      <tr><td>Settings</td><td>POST</td><td><code>/api/settings/cpu</code></td><td>Set CPU cap (5&ndash;95%)</td></tr>
+      <tr><td>Settings</td><td>POST</td><td><code>/api/settings/delete-mode</code></td><td>Set delete mode (recycle/permanent)</td></tr>
+      <tr><td>Settings</td><td>GET</td><td><code>/api/settings/courtesy</code></td><td>Get courtesy mode settings</td></tr>
+      <tr><td>Settings</td><td>POST</td><td><code>/api/settings/courtesy</code></td><td>Configure courtesy mode</td></tr>
+      <tr><td>Settings</td><td>POST</td><td><code>/api/settings/hidden-files</code></td><td>Toggle hidden files inclusion</td></tr>
+      <tr><td>Settings</td><td>GET</td><td><code>/api/settings/startup</code></td><td>Get startup registration status</td></tr>
+      <tr><td>Settings</td><td>POST</td><td><code>/api/settings/startup</code></td><td>Enable/disable startup registration</td></tr>
+
+      <!-- Intelligence / AI -->
+      <tr><td>Intelligence</td><td>GET</td><td><code>/api/intelligence/status</code></td><td>AI engine status (connected, model info)</td></tr>
+      <tr><td>Intelligence</td><td>POST</td><td><code>/api/intelligence/mode</code></td><td>Set intelligence mode</td></tr>
+      <tr><td>Intelligence</td><td>GET</td><td><code>/api/intelligence/models</code></td><td>List available LLM models</td></tr>
+      <tr><td>Intelligence</td><td>POST</td><td><code>/api/intelligence/model</code></td><td>Select active LLM model</td></tr>
+      <tr><td>Intelligence</td><td>GET</td><td><code>/api/intelligence/recommendations</code></td><td>AI-generated recommendations</td></tr>
+      <tr><td>Intelligence</td><td>GET</td><td><code>/api/intelligence/deep-insights</code></td><td>Deep analytical insights</td></tr>
+      <tr><td>Intelligence</td><td>POST</td><td><code>/api/intelligence/explain-duplicates</code></td><td>AI explanation of duplicate origins</td></tr>
+      <tr><td>Intelligence</td><td>POST</td><td><code>/api/intelligence/query</code></td><td>Natural language query to AI</td></tr>
+
+      <!-- Gamification -->
+      <tr><td>Gamification</td><td>GET</td><td><code>/api/gamification/profile</code></td><td>User gamification profile (XP, level)</td></tr>
+      <tr><td>Gamification</td><td>GET</td><td><code>/api/gamification/achievements</code></td><td>Achievement list and unlock status</td></tr>
+      <tr><td>Gamification</td><td>GET</td><td><code>/api/gamification/missions</code></td><td>Active missions and progress</td></tr>
+      <tr><td>Gamification</td><td>GET</td><td><code>/api/gamification/feed</code></td><td>XP activity feed</td></tr>
+      <tr><td>Gamification</td><td>POST</td><td><code>/api/gamification/event</code></td><td>Post a gamification event</td></tr>
+
+      <!-- Privacy -->
+      <tr><td>Privacy</td><td>GET</td><td><code>/api/privacy/status</code></td><td>Privacy lock status</td></tr>
+      <tr><td>Privacy</td><td>POST</td><td><code>/api/privacy/lock</code></td><td>Lock the application</td></tr>
+      <tr><td>Privacy</td><td>POST</td><td><code>/api/privacy/unlock</code></td><td>Unlock with PIN</td></tr>
+      <tr><td>Privacy</td><td>POST</td><td><code>/api/privacy/set-pin</code></td><td>Set or change PIN</td></tr>
+      <tr><td>Privacy</td><td>POST</td><td><code>/api/privacy/settings</code></td><td>Configure privacy settings</td></tr>
+
+      <!-- Diagnostics -->
+      <tr><td>Diagnostics</td><td>GET</td><td><code>/api/diagnostics</code></td><td>System diagnostics</td></tr>
+      <tr><td>Diagnostics</td><td>GET</td><td><code>/api/diagnostics/estimate</code></td><td>Estimated scan time and resource usage</td></tr>
+
+      <!-- Coverage -->
+      <tr><td>Coverage</td><td>GET</td><td><code>/api/coverage</code></td><td>Folder coverage list</td></tr>
+      <tr><td>Coverage</td><td>GET</td><td><code>/api/coverage/summary</code></td><td>Coverage summary</td></tr>
+      <tr><td>Coverage</td><td>POST</td><td><code>/api/coverage/defer</code></td><td>Defer folder scanning</td></tr>
+      <tr><td>Coverage</td><td>POST</td><td><code>/api/coverage/exclude</code></td><td>Exclude folder</td></tr>
+      <tr><td>Coverage</td><td>POST</td><td><code>/api/coverage/include</code></td><td>Re-include excluded folder</td></tr>
+
+      <!-- Content -->
+      <tr><td>Content</td><td>GET</td><td><code>/api/content/categories</code></td><td>Content category breakdown</td></tr>
+      <tr><td>Content</td><td>GET</td><td><code>/api/content/by-category</code></td><td>Files filtered by content category</td></tr>
+
+      <!-- Storage -->
+      <tr><td>Storage</td><td>GET</td><td><code>/api/storage/status</code></td><td>Storage and drive status</td></tr>
+
+      <!-- Watcher -->
+      <tr><td>Watcher</td><td>GET</td><td><code>/api/watcher/status</code></td><td>FileSystemWatcher status and metrics</td></tr>
+
+      <!-- Adaptive Intelligence -->
+      <tr><td>Adaptive</td><td>GET</td><td><code>/api/adaptive/insights</code></td><td>Adaptive intelligence insights</td></tr>
+      <tr><td>Adaptive</td><td>GET</td><td><code>/api/adaptive/summary</code></td><td>Adaptive intelligence summary</td></tr>
+      <tr><td>Adaptive</td><td>GET</td><td><code>/api/adaptive/tune-state</code></td><td>Auto-tune state</td></tr>
+
+      <!-- Files & Tags -->
+      <tr><td>Files</td><td>POST</td><td><code>/api/files/delete</code></td><td>Delete a single file</td></tr>
+      <tr><td>Files</td><td>GET</td><td><code>/api/file/preview</code></td><td>File preview (secured to watched roots)</td></tr>
+      <tr><td>Tags</td><td>GET</td><td><code>/api/tags</code></td><td>Get tags for a file</td></tr>
+
+      <!-- Other -->
+      <tr><td>Smart Folders</td><td>GET</td><td><code>/api/smart-folders</code></td><td>Smart folder definitions</td></tr>
+      <tr><td>Alerts</td><td>GET</td><td><code>/api/alerts</code></td><td>System alerts</td></tr>
+      <tr><td>Alerts</td><td>POST</td><td><code>/api/alerts/read</code></td><td>Mark an alert as read</td></tr>
+      <tr><td>Export</td><td>GET</td><td><code>/api/export/duplicates</code></td><td>Export duplicates (CSV/JSON)</td></tr>
+      <tr><td>Indexing</td><td>GET</td><td><code>/api/indexing/config</code></td><td>Indexing configuration</td></tr>
+      <tr><td>Archive</td><td>GET</td><td><code>/api/archive/inspect</code></td><td>Inspect archive contents</td></tr>
+      <tr><td>Cloud</td><td>GET</td><td><code>/api/cloud/status</code></td><td>Cloud service status</td></tr>
+      <tr><td>Profiles</td><td>GET</td><td><code>/api/profiles</code></td><td>User profiles list</td></tr>
+      <tr><td>Profiles</td><td>POST</td><td><code>/api/profiles/switch</code></td><td>Switch active profile</td></tr>
+    </tbody>
+  </table>
+
+  <!-- FR-INTEL -->
+  <h3>4.10 FR-INTEL: AI Intelligence</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-INTEL-001</td>
+        <td>Local LLM Integration</td>
+        <td>
+          DeepSearch connects to Ollama for local LLM inference. Supported model families include
+          Llama, Mistral, and Gemma. The system auto-detects Ollama on startup. No data leaves the
+          machine.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-002</td>
+        <td>Mode Selection</td>
+        <td>
+          Users can set the intelligence mode via <code>POST /api/intelligence/mode</code>. The
+          current mode and status are queryable via <code>GET /api/intelligence/status</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-003</td>
+        <td>Model Management</td>
+        <td>
+          Available models are listed via <code>GET /api/intelligence/models</code> and selectable
+          via <code>POST /api/intelligence/model</code>. Model metadata (name, source, quantization,
+          context length, size) is stored in the <code>llm_models</code> table.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-004</td>
+        <td>Duplicate Explanation</td>
+        <td>
+          The AI explains why duplicates exist (download copies, backup sprawl, cloud sync artefacts)
+          via <code>POST /api/intelligence/explain-duplicates</code>, accepting a SHA-256 hash.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-005</td>
+        <td>Natural Language Query</td>
+        <td>
+          Users can ask questions about their files in plain English via
+          <code>POST /api/intelligence/query</code>. The system routes detected natural language
+          queries from the search bar to this endpoint.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-006</td>
+        <td>Recommendations &amp; Deep Insights</td>
+        <td>
+          AI-generated recommendations are available via
+          <code>GET /api/intelligence/recommendations</code>. Deep insights across multiple
+          analytical categories are available via <code>GET /api/intelligence/deep-insights</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-007</td>
+        <td>Adaptive Intelligence</td>
+        <td>
+          The <code>AdaptiveIntelligence</code> engine provides evolving insights via
+          <code>GET /api/adaptive/insights</code>, <code>GET /api/adaptive/summary</code>, and
+          auto-tuning state via <code>GET /api/adaptive/tune-state</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-INTEL-008</td>
+        <td>LLM Usage Tracking &amp; Caching</td>
+        <td>
+          All LLM interactions are tracked in the <code>llm_usage</code> table (provider, model,
+          action, token counts, cost, elapsed time). Responses are cached in
+          <code>llm_cache</code> with TTL-based expiration to avoid redundant inference calls.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-GAME -->
+  <h3>4.11 FR-GAME: Gamification</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-GAME-001</td>
+        <td>XP and Leveling</td>
+        <td>
+          Users earn experience points (XP) for file management actions. The gamification profile
+          (level, XP, stats) is retrieved via <code>GET /api/gamification/profile</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-GAME-002</td>
+        <td>Achievements</td>
+        <td>
+          A catalog of achievements with unlock criteria and status. Retrieved via
+          <code>GET /api/gamification/achievements</code>. The <code>Achievements</code> page in
+          the dashboard displays progress and unlocked achievements.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-GAME-003</td>
+        <td>Missions</td>
+        <td>
+          Time-bound missions with specific objectives. Retrieved via
+          <code>GET /api/gamification/missions</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-GAME-004</td>
+        <td>XP Activity Feed</td>
+        <td>
+          A chronological feed of XP-earning events. Retrieved via
+          <code>GET /api/gamification/feed</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-GAME-005</td>
+        <td>Event Posting</td>
+        <td>
+          External events can be posted to the gamification engine via
+          <code>POST /api/gamification/event</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-PRIV -->
+  <h3>4.12 FR-PRIV: Privacy</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-PRIV-001</td>
+        <td>PIN Lock</td>
+        <td>
+          Users can set a PIN via <code>POST /api/privacy/set-pin</code>. Once set, the application
+          can be locked via <code>POST /api/privacy/lock</code> and unlocked via
+          <code>POST /api/privacy/unlock</code> (requires the correct PIN).
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-PRIV-002</td>
+        <td>Privacy Status</td>
+        <td>
+          The current lock status is queryable via <code>GET /api/privacy/status</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-PRIV-003</td>
+        <td>Privacy Settings</td>
+        <td>
+          Granular privacy settings are configurable via <code>POST /api/privacy/settings</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-PRIV-004</td>
+        <td>Local-Only Operation</td>
+        <td>
+          No cloud accounts, no telemetry, no file uploads. All data stays on localhost. The service
+          binds exclusively to <code>localhost:5178</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- FR-SET -->
+  <h3>4.13 FR-SET: Settings</h3>
+
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">FR-SET-001</td>
+        <td>CPU Governor</td>
+        <td>
+          The <code>CpuGovernor</code> class enforces a configurable CPU cap (5&ndash;95%) via
+          <code>POST /api/settings/cpu</code>. The <code>UpdateCpuCap()</code> method on
+          <code>IndexWorker</code> adjusts both the cap and scan concurrency: 5&ndash;25% = 2 threads,
+          25&ndash;50% = 4 threads, 50&ndash;75% = 8 threads, 75&ndash;95% = 16 threads.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SET-002</td>
+        <td>Courtesy Mode</td>
+        <td>
+          When enabled, the CPU governor automatically throttles indexing when the user is actively
+          using the machine. Configurable via <code>POST /api/settings/courtesy</code> and
+          <code>GET /api/settings/courtesy</code>. Triggers the <code>CourtesyPaused</code>
+          scheduler state.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SET-003</td>
+        <td>Delete Mode</td>
+        <td>
+          Configures whether file deletions go to the recycle bin or are permanent. Set via
+          <code>POST /api/settings/delete-mode</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SET-004</td>
+        <td>Hidden Files</td>
+        <td>
+          Toggles whether hidden files are included in the index. Default is exclude. Set via
+          <code>POST /api/settings/hidden-files</code>. Updates the
+          <code>_includeHiddenFiles</code> flag on <code>IndexWorker</code>.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SET-005</td>
+        <td>Startup Registration</td>
+        <td>
+          Enables/disables Windows startup registration via
+          <code>POST /api/settings/startup</code>. The WinUI client supports a
+          <code>--background</code> flag for tray-only startup.
+        </td>
+      </tr>
+      <tr>
+        <td class="req-id">FR-SET-006</td>
+        <td>Profile Management</td>
+        <td>
+          Multiple user profiles can be listed via <code>GET /api/profiles</code> and switched via
+          <code>POST /api/profiles/switch</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ================================================================ -->
+  <!-- 5. NON-FUNCTIONAL REQUIREMENTS                                    -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>5. Non-Functional Requirements</h2>
+
+  <h3>5.1 Performance</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td class="req-id">NFR-PERF-001</td><td>Search latency</td><td>Full-text search results returned within 200ms for indices under 1 million files.</td></tr>
+      <tr><td class="req-id">NFR-PERF-002</td><td>API responsiveness</td><td>API endpoints must not block during active scans. The service uses <code>Task.Yield()</code> to ensure API readiness before scanning begins.</td></tr>
+      <tr><td class="req-id">NFR-PERF-003</td><td>Incremental scanning</td><td>Re-scans skip unchanged files (same mtime). On a mature index, typically fewer than 1% of files require re-processing.</td></tr>
+      <tr><td class="req-id">NFR-PERF-004</td><td>Database performance</td><td>SQLite WAL mode with <code>busy_timeout=30000</code> ms to support concurrent readers and writers without blocking.</td></tr>
+      <tr><td class="req-id">NFR-PERF-005</td><td>Catalog batch size</td><td>Database writes are batched in groups of 2,000 records for optimal throughput.</td></tr>
+      <tr><td class="req-id">NFR-PERF-006</td><td>UI polling efficiency</td><td>Search homepage polls at 30-second intervals (vs. 3-second dashboard polling). All polling pauses when the browser tab is hidden.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.2 Security</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td class="req-id">NFR-SEC-001</td><td>Localhost binding</td><td>The API server binds exclusively to <code>localhost:5178</code>. No network-accessible endpoints.</td></tr>
+      <tr><td class="req-id">NFR-SEC-002</td><td>File preview security</td><td>The <code>/api/file/preview</code> endpoint only serves files within watched roots, preventing path traversal attacks.</td></tr>
+      <tr><td class="req-id">NFR-SEC-003</td><td>No telemetry</td><td>Zero telemetry, zero analytics, zero cloud calls. All data remains on the local machine.</td></tr>
+      <tr><td class="req-id">NFR-SEC-004</td><td>PIN protection</td><td>Application access can be gated behind a user-defined PIN via the privacy API.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.3 Reliability</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td class="req-id">NFR-REL-001</td><td>Crash recovery</td><td>Incomplete scan runs are detected on restart and automatically resumed (FR-SVC-005).</td></tr>
+      <tr><td class="req-id">NFR-REL-002</td><td>Graceful degradation</td><td>If Ollama is unavailable, all non-AI features continue to operate. AI status is reported via <code>/api/intelligence/status</code>.</td></tr>
+      <tr><td class="req-id">NFR-REL-003</td><td>Error isolation</td><td>Inaccessible roots (permission denied, not found) are logged and their error is recorded in <code>folder_coverage.last_error</code> without halting the scan.</td></tr>
+      <tr><td class="req-id">NFR-REL-004</td><td>Watcher queue limit</td><td>The <code>FileSystemWatcher</code> event queue is bounded to 100,000 entries (<code>MaxWatcherQueueSize</code>) to prevent memory exhaustion.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.4 Usability</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td class="req-id">NFR-USE-001</td><td>Zero configuration</td><td>First-time users can search within minutes of installation with no configuration required.</td></tr>
+      <tr><td class="req-id">NFR-USE-002</td><td>Three search surfaces</td><td>Global hotkey overlay (Ctrl+Shift+Space), web search homepage (localhost:5173), and full dashboard.</td></tr>
+      <tr><td class="req-id">NFR-USE-003</td><td>Keyboard-first overlay</td><td>The search overlay supports Escape (dismiss), Arrow Up/Down (navigate results), Enter (open file), and Ctrl+K (focus search in web UI).</td></tr>
+      <tr><td class="req-id">NFR-USE-004</td><td>Code-split loading</td><td>Lazy-loaded dashboard pages with a spinner fallback for fast initial load times.</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ================================================================ -->
+  <!-- 6. USER STORIES                                                   -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>6. User Stories</h2>
+
+  <div class="accent-block">
+    <h4>US-001: Zero-Config First Run</h4>
+    <p>
+      <strong>As a</strong> new user, <strong>I want</strong> DeepSearch to start indexing my files
+      immediately after installation <strong>so that</strong> I can begin searching without any
+      setup or configuration.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> The service auto-discovers user profile folders (Documents, Downloads,
+      Pictures, Videos, Music, Desktop), begins indexing, and the search homepage shows indexing
+      progress within 60 seconds of first launch.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-002: Global Hotkey Search</h4>
+    <p>
+      <strong>As a</strong> power user, <strong>I want</strong> to press <code>Ctrl+Shift+Space</code>
+      from any application <strong>so that</strong> I can quickly search my files without switching
+      windows or opening a browser.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> The overlay appears within 200ms, search results display as the user
+      types (debounced), Arrow keys navigate results, Enter opens the selected file, and Escape
+      dismisses the overlay.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-003: Natural Language File Query</h4>
+    <p>
+      <strong>As a</strong> knowledge worker, <strong>I want</strong> to type "where are my tax
+      documents from 2025" into the search bar <strong>so that</strong> the system uses AI to
+      understand my intent and find relevant files.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> The SearchOrchestrator detects the natural language pattern, routes the
+      query to the AI engine, and displays results alongside any text-search matches. An AI
+      answer card appears above the file results.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-004: Duplicate Cleanup</h4>
+    <p>
+      <strong>As a</strong> casual user, <strong>I want</strong> to see all duplicate files grouped
+      by hash <strong>so that</strong> I can select and delete unwanted copies to reclaim disk
+      space.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> The ScanEngine page shows exact duplicates grouped by SHA-256 hash with
+      file sizes and paths. The user can select files for deletion. The AI explains why duplicates
+      exist (e.g., download copies, backup sprawl). Deleted files go to the recycle bin by default.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-005: Non-Disruptive Background Indexing</h4>
+    <p>
+      <strong>As a</strong> user working on a deadline, <strong>I want</strong> DeepSearch to
+      automatically reduce its CPU usage when I am actively using my machine <strong>so that</strong>
+      my workflow is never disrupted by background indexing.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> With courtesy mode enabled, the scheduler transitions to
+      <code>CourtesyPaused</code> when user activity is detected and automatically resumes when the
+      system is idle. CPU usage never exceeds the configured cap.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-006: Power Search with Operators</h4>
+    <p>
+      <strong>As a</strong> power user, <strong>I want</strong> to use operators like
+      <code>size:&gt;100MB</code> and <code>ext:pdf</code> in the search bar <strong>so that</strong>
+      I can precisely filter files without browsing through folders.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> The SearchOrchestrator detects power operators (<code>size:</code>,
+      <code>ext:</code>, <code>type:</code>, <code>mtime:</code>, <code>path:</code>) and routes
+      them to the appropriate filter logic. Results can be further refined using filter chips
+      (Documents, Images, Videos, Archives, Large Files).
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-007: Privacy Lock</h4>
+    <p>
+      <strong>As a</strong> privacy-conscious user, <strong>I want</strong> to lock DeepSearch
+      with a PIN <strong>so that</strong> other users on my machine cannot browse my file index
+      or search results.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> The user sets a PIN via the privacy settings. When locked, all API
+      endpoints return an authentication error until the correct PIN is provided. The lock status
+      is shown in the UI.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-008: Gamified File Management</h4>
+    <p>
+      <strong>As a</strong> casual user, <strong>I want</strong> to earn XP and unlock achievements
+      when I clean up duplicate files <strong>so that</strong> file management feels rewarding
+      rather than tedious.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> Deleting duplicates, completing scans, and reaching coverage milestones
+      award XP. The Achievements page shows unlocked and locked achievements with progress bars.
+      Active missions provide time-bound objectives. The XP feed shows recent activity.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-009: Content Search Inside Documents</h4>
+    <p>
+      <strong>As a</strong> knowledge worker, <strong>I want</strong> to search inside PDF, DOCX,
+      XLSX, and PPTX files <strong>so that</strong> I can find documents by their content, not just
+      their filename.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> Pass 3 of the scan pipeline extracts text content from supported file
+      types and indexes it in the FTS5 virtual table. Searching for a phrase that appears inside a
+      PDF returns that file in the results.
+    </p>
+  </div>
+
+  <div class="accent-block">
+    <h4>US-010: Real-Time File Monitoring</h4>
+    <p>
+      <strong>As a</strong> user, <strong>I want</strong> DeepSearch to detect new, modified, and
+      deleted files in real time after the initial scan <strong>so that</strong> the index is always
+      up to date without requiring manual rescans.
+    </p>
+    <p class="secondary">
+      <em>Acceptance:</em> After the initial scan completes, the scheduler enters the
+      <code>Monitoring</code> state. <code>FileSystemWatcher</code> instances monitor all watched
+      roots. New or changed files are queued (bounded to 100,000 events) and processed. The
+      FileMonitor dashboard page shows watcher metrics (watched roots, queue depth, events
+      observed/processed/dropped).
+    </p>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- 7. ACCEPTANCE CRITERIA                                            -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>7. Acceptance Criteria</h2>
+
+  <table>
+    <thead><tr><th>ID</th><th>Criterion</th><th>Verification Method</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="req-id">AC-001</td>
+        <td>Service starts and auto-discovers user folders without configuration</td>
+        <td>Install on clean machine, verify <code>/api/coverage</code> returns auto-discovered folders with <code>source: 'auto'</code></td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-002</td>
+        <td>5-pass scan pipeline completes without errors on a standard user profile</td>
+        <td>Trigger scan via <code>POST /api/scan/start</code>, monitor progress via <code>/api/progress</code>, verify all 5 phases complete. Verify <code>/api/scan/history</code> shows <code>completed_at</code> is populated.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-003</td>
+        <td>Scheduler state machine transitions are correct</td>
+        <td>Verify state transitions: start scan (Idle &rarr; Running), enable courtesy mode (Running &rarr; CourtesyPaused), stop scan (Running &rarr; Paused), complete scan (Running &rarr; Monitoring).</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-004</td>
+        <td>Search returns results for both filename and content matches</td>
+        <td>Index a folder with a PDF containing known text. Search by filename and by content phrase. Both must return the file.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-005</td>
+        <td>Exact duplicates are correctly identified</td>
+        <td>Place two identical files in different folders. After scan, <code>/api/dupes/exact</code> must return them in the same group.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-006</td>
+        <td>CPU governor respects configured cap</td>
+        <td>Set CPU cap to 25% via <code>/api/settings/cpu</code>. During active scan, monitor system CPU usage. The scan process must not sustain above 25% + tolerance.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-007</td>
+        <td>Global hotkey overlay responds to Ctrl+Shift+Space</td>
+        <td>Launch the WinUI desktop client. Press Ctrl+Shift+Space from any application. The search overlay must appear. Type a query, verify results appear, press Escape to dismiss.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-008</td>
+        <td>Dual-mode web UI correctly separates search and dashboard modes</td>
+        <td>Open <code>localhost:5173</code>. Verify the search homepage renders without sidebars. Click "Open Dashboard". Verify sidebars appear and DataContext polling is active.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-009</td>
+        <td>Crash recovery resumes interrupted scans</td>
+        <td>Start a scan, forcefully terminate the service mid-scan. Restart the service. Verify it detects the incomplete scan and automatically resumes.</td>
+      </tr>
+      <tr>
+        <td class="req-id">AC-010</td>
+        <td>Privacy lock prevents unauthorized access</td>
+        <td>Set a PIN via <code>/api/privacy/set-pin</code>. Lock the app via <code>/api/privacy/lock</code>. Verify that API endpoints return an authentication error. Unlock with the correct PIN and verify access is restored.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ================================================================ -->
+  <!-- 8. DEPENDENCIES & CONSTRAINTS                                     -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>8. Dependencies &amp; Constraints</h2>
+
+  <h3>8.1 Runtime Dependencies</h3>
+  <table>
+    <thead><tr><th>Dependency</th><th>Version</th><th>Required</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>.NET Runtime</td><td>8.0+</td><td>Yes</td><td>Backend service execution</td></tr>
+      <tr><td>Node.js</td><td>20+</td><td>Yes (dev)</td><td>Web UI build and development server</td></tr>
+      <tr><td>SQLite</td><td>Bundled</td><td>Yes</td><td>Data storage (via Microsoft.Data.Sqlite)</td></tr>
+      <tr><td>Ollama</td><td>Latest</td><td>No (optional)</td><td>Local LLM inference for AI features</td></tr>
+      <tr><td>FFmpeg</td><td>Latest</td><td>No (optional)</td><td>Video overlap detection (frame analysis)</td></tr>
+      <tr><td>Windows App SDK</td><td>Latest</td><td>No (optional)</td><td>WinUI 3 desktop client</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.2 Key Libraries</h3>
+  <table>
+    <thead><tr><th>Library</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Dapper</td><td>Lightweight ORM for SQLite data access</td></tr>
+      <tr><td>React 19</td><td>Web UI framework</td></tr>
+      <tr><td>Vite 7</td><td>Frontend build tooling and development server</td></tr>
+      <tr><td>Tailwind CSS v4</td><td>Utility-first CSS framework</td></tr>
+      <tr><td>Lucide React</td><td>Icon library</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.3 Constraints</h3>
+  <ul>
+    <li><strong>Platform:</strong> The WinUI 3 desktop client is Windows-only. The backend service and web UI are cross-platform.</li>
+    <li><strong>Network:</strong> All communication is restricted to <code>localhost</code>. No internet connectivity is required for core functionality.</li>
+    <li><strong>Storage:</strong> The SQLite database is stored at <code>{AppContext.BaseDirectory}/deepdup.db</code>. Database size scales with the number of indexed files.</li>
+    <li><strong>Concurrent access:</strong> SQLite WAL mode supports concurrent readers and writers. The <code>busy_timeout</code> is set to 30 seconds.</li>
+    <li><strong>Watcher limits:</strong> <code>FileSystemWatcher</code> queue is bounded to 100,000 events to prevent memory exhaustion on high-churn file systems.</li>
+  </ul>
+
+  <!-- ================================================================ -->
+  <!-- 9. GLOSSARY                                                       -->
+  <!-- ================================================================ -->
+  <hr>
+  <h2>9. Glossary</h2>
+
+  <table>
+    <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Auto-Discovery</strong></td><td>The process by which the service automatically identifies and registers user profile folders (Documents, Downloads, Pictures, Videos, Music, Desktop) for indexing without user intervention.</td></tr>
+      <tr><td><strong>Block Hashing</strong></td><td>A technique where files are divided into fixed-size blocks and each block is hashed independently, enabling subset/containment detection between files.</td></tr>
+      <tr><td><strong>Containment Detection</strong></td><td>Identification of files whose content is a subset of or fully contained within another file, using block-level hash comparison.</td></tr>
+      <tr><td><strong>Courtesy Mode</strong></td><td>A CPU governor feature that automatically throttles or pauses background indexing when the user is actively using the machine.</td></tr>
+      <tr><td><strong>Coverage</strong></td><td>The per-folder tracking of indexing progress, including files catalogued, files hashed, total size, and current status.</td></tr>
+      <tr><td><strong>CPU Governor</strong></td><td>The <code>CpuGovernor</code> class that enforces a user-configurable CPU usage cap (5&ndash;95%) on background scanning operations.</td></tr>
+      <tr><td><strong>DataContext / DataProvider</strong></td><td>The React context provider that manages 3-tier, visibility-aware polling for dashboard state. Not used in search mode.</td></tr>
+      <tr><td><strong>Dual-Mode Architecture</strong></td><td>The web UI design where search pages (SearchHome, SearchResults) render without sidebars or DataContext, while dashboard pages render with full navigation and polling.</td></tr>
+      <tr><td><strong>FTS5</strong></td><td>SQLite Full-Text Search version 5, used for indexing and searching file names, paths, and extracted content.</td></tr>
+      <tr><td><strong>Near Duplicate</strong></td><td>A file that is not byte-identical but is functionally equivalent to another file (e.g., a renamed copy or a file with minor modifications).</td></tr>
+      <tr><td><strong>Perceptual Hash</strong></td><td>A hash computed from the visual content of an image or video, used for near-duplicate detection of media files.</td></tr>
+      <tr><td><strong>Power Operator</strong></td><td>A search prefix (<code>size:</code>, <code>ext:</code>, <code>type:</code>, <code>mtime:</code>, <code>path:</code>) that triggers specialized filter logic rather than full-text search.</td></tr>
+      <tr><td><strong>Scheduler State</strong></td><td>One of 9 states (Idle, Running, LowImpact, CourtesyPaused, BatteryProtected, Paused, Deferred, Monitoring, Error) that governs the scan engine's behaviour.</td></tr>
+      <tr><td><strong>SearchOrchestrator</strong></td><td>The client-side pipeline that parses queries, executes parallel text and AI searches, merges and ranks results, and applies client-side filters.</td></tr>
+      <tr><td><strong>Smart Chips</strong></td><td>Pre-defined search shortcuts on the SearchHome page (e.g., "Recent Documents", "Wasted Space") that execute common queries or navigate to dashboard pages.</td></tr>
+      <tr><td><strong>WAL Mode</strong></td><td>SQLite Write-Ahead Logging mode, which enables concurrent readers and writers by writing changes to a separate log before committing to the main database file.</td></tr>
+      <tr><td><strong>Watcher Metrics</strong></td><td>Runtime statistics from <code>FileSystemWatcher</code> instances: watched roots, queue depth, events observed/queued/processed/dropped, and last event time.</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ================================================================ -->
+  <!-- FOOTER                                                            -->
+  <!-- ================================================================ -->
+  <div class="footer">
+    <p style="color: #777777; font-size: 14px; text-align: center;">
+      <em>&copy; 2026 Jaitra Labs. All rights reserved.</em>
+    </p>
+    <p style="color: #999999; font-size: 12px; text-align: center; margin-top: 8px;">
+      Document ID: DS-FSD-001 &nbsp;|&nbsp; Version 1.0 &nbsp;|&nbsp; Apache License 2.0
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

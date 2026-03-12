@@ -78,6 +78,48 @@ export const setPrivacySettings = (opts) => post('/privacy/settings', opts);
 
 // Diagnostics
 export const getDiagnostics = () => get('/diagnostics');
+export const getDiagnosticsEstimate = () => get('/diagnostics/estimate');
+
+// Search History
+export const getSearchHistory = (limit = 20) => get(`/search/history?limit=${limit}`);
+
+// Containment / Subset Duplicates
+export const getContainmentDupes = (minBlocks = 1) => get(`/dupes/contains?minBlocks=${minBlocks}`);
+
+// Content Categories
+export const getContentCategories = () => get('/content/categories');
+export const getFilesByCategory = (category) => get(`/content/by-category?category=${encodeURIComponent(category)}`);
+
+// Cloud
+export const getCloudStatus = () => get('/cloud/status');
+
+// Storage & Drives
+export const getStorageStatus = () => get('/storage/status');
+
+// Tags
+export const getFileTags = (fileId) => get(`/tags?fileId=${fileId}`);
+
+// Smart Folders
+export const getSmartFolders = () => get('/smart-folders');
+
+// Alerts
+export const getAlerts = () => get('/alerts');
+export const markAlertRead = (id) => post(`/alerts/read`, { id });
+
+// Export
+export const exportDuplicates = (format = 'csv') => get(`/export/duplicates?format=${format}`);
+
+// Indexing Config
+export const getIndexingConfig = () => get('/indexing/config');
+
+// Archive Inspection
+export const inspectArchive = (path) => get(`/archive/inspect?path=${encodeURIComponent(path)}`);
+
+// File Preview (secured — only serves files within watched roots)
+export const getFilePreview = (path) => get(`/file/preview?path=${encodeURIComponent(path)}`);
+
+// Real-time Watcher Status
+export const getWatcherStatus = () => get('/watcher/status');
 
 // Adaptive Intelligence
 export const getAdaptiveInsights = () => get('/adaptive/insights');
@@ -86,6 +128,17 @@ export const getAutoTuneState = () => get('/adaptive/tune-state');
 
 // File actions
 export const deleteFile = (path) => post('/files/delete', { path });
+
+// Folder Coverage
+export const getCoverage = () => get('/coverage');
+export const getCoverageSummary = () => get('/coverage/summary');
+export const deferFolder = (path) => post('/coverage/defer', { path });
+export const excludeFolder = (path) => post('/coverage/exclude', { path });
+export const includeFolder = (path) => post('/coverage/include', { path });
+
+// Startup
+export const getStartupSetting = () => get('/settings/startup');
+export const setStartupSetting = (enabled) => post('/settings/startup', { enabled });
 
 // Profiles
 export const getProfiles = () => get('/profiles');
@@ -120,3 +173,13 @@ export function timeAgo(dateStr) {
   const days = Math.floor(hrs / 24);
   return `${days}d ago`;
 }
+
+// Diagnostics (Fortune-10 QA)
+export const getIndexIntegrity = () => get('/diagnostics/integrity');
+export const getDbHealth = () => get('/diagnostics/db-health');
+export const getDiskSpace = () => get('/diagnostics/disk-space');
+export const getTimestampHealth = () => get('/diagnostics/timestamp-health');
+export const verifyHashes = (sample = 100) => get(`/diagnostics/verify-hashes?sample=${sample}`);
+export const cleanOrphans = () => post('/diagnostics/clean-orphans', {});
+export const searchRanked = (query, limit = 200) => get(`/search/ranked?q=${encodeURIComponent(query)}&limit=${limit}`);
+export const getApiVersion = () => get('/version');

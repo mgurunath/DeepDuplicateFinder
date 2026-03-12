@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSearch &mdash; UI/UX Design Document</title>
+    <style>
+        body {
+            background-color: #FFFFFF;
+            color: #333333;
+            padding: 50px 40px;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+        h1 {
+            color: #333333;
+            font-size: 32px;
+            text-align: center;
+            border-bottom: 2px solid #DDDDDD;
+            padding-bottom: 20px;
+        }
+        h2 {
+            color: #0066FF;
+            font-size: 24px;
+            margin-top: 40px;
+        }
+        h3 {
+            color: #333333;
+            font-size: 20px;
+            margin-top: 25px;
+        }
+        hr {
+            border: 0;
+            height: 1px;
+            background-color: #DDDDDD;
+            margin-top: 50px;
+            margin-bottom: 30px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+        th, td {
+            border: 1px solid #DDDDDD;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 14px;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .accent-left {
+            border-left: 4px solid #0066FF;
+            padding-left: 15px;
+        }
+        pre {
+            background-color: #f8f9fa;
+            border: 1px solid #DDDDDD;
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        code {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            background-color: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .footer {
+            text-align: center;
+            color: #777777;
+            font-size: 14px;
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid #DDDDDD;
+        }
+        ul, ol {
+            margin: 10px 0;
+            padding-left: 24px;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        .swatch {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            vertical-align: middle;
+            margin-right: 6px;
+            border: 1px solid #DDDDDD;
+        }
+    </style>
+</head>
+<body>
+
+<div style="text-align: center; margin-bottom: 50px;"><img src="../JaitraLabs.png" alt="Jaitra Labs" style="max-width: 250px;"></div>
+
+<h1>DeepSearch &mdash; UI/UX Design Document</h1>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>1. Document Control</h2>
+<!-- ================================================================== -->
+
+<table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Document Title</td><td>DeepSearch UI/UX Design Document</td></tr>
+    <tr><td>Product</td><td>DeepSearch</td></tr>
+    <tr><td>Version</td><td>1.0</td></tr>
+    <tr><td>Date</td><td>March 2026</td></tr>
+    <tr><td>Author</td><td>JaitraLabs</td></tr>
+    <tr><td>License</td><td>Apache 2.0</td></tr>
+    <tr><td>Status</td><td>Current</td></tr>
+</table>
+
+<p>This document describes the complete user interface and user experience design for DeepSearch, an AI-powered file search and duplicate detection application. DeepSearch ships two complementary UI surfaces: a React-based WebUI rendered inside a WinUI 3 WebView2 host, and a native WinUI 3 search overlay window. Both surfaces share a common design language rooted in dark glass-morphism aesthetics.</p>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>2. Design Philosophy &amp; Principles</h2>
+<!-- ================================================================== -->
+
+<div class="accent-left">
+    <p><strong>Search-first, dashboard-second.</strong> The application opens to a clean, focused search homepage reminiscent of a modern search engine. The full management dashboard is one click away but never intrudes on the primary search experience.</p>
+</div>
+
+<h3>Core Principles</h3>
+
+<ol>
+    <li><strong>Minimal cognitive load.</strong> The search homepage presents a single input field, a handful of smart chips, and a status line. No sidebars, no navigation chrome, no polling overhead.</li>
+    <li><strong>Progressive disclosure.</strong> Dashboard complexity is revealed only when the user navigates into it. Pages like Smart Cleanup, Storage Timeline, and File Monitor are code-split and lazy-loaded.</li>
+    <li><strong>Glass-morphism depth.</strong> Layered translucent surfaces with backdrop-filter blur create a sense of spatial depth. Ambient glow orbs and parallax scrolling reinforce the premium feel.</li>
+    <li><strong>Dual-theme parity.</strong> Every CSS custom property has a dark and light variant. The theme toggle in the sidebar switches the entire design system via a single <code>data-theme</code> attribute on the root element.</li>
+    <li><strong>Performance-conscious polling.</strong> The DataContext provider uses three-tier visibility-aware polling (fast/medium/slow) and is completely omitted from the search-mode rendering path.</li>
+    <li><strong>Keyboard-native.</strong> Both the WebUI and the native overlay window support full keyboard navigation: Ctrl+K to focus search, Escape to dismiss, arrow keys to navigate results, Enter to open, Ctrl+Enter to reveal in Explorer.</li>
+</ol>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>3. Design System</h2>
+<!-- ================================================================== -->
+
+<h3>3.1 Color Palette</h3>
+
+<p>All colors are defined as CSS custom properties on <code>:root</code> (dark theme, default) and overridden under <code>[data-theme="light"]</code>. The following table lists every token as declared in <code>index.css</code>.</p>
+
+<h4>Shell &amp; Layout</h4>
+<table>
+    <tr><th>Token</th><th>Dark Value</th><th>Light Value</th><th>Purpose</th></tr>
+    <tr><td><code>--bg-shell</code></td><td><span class="swatch" style="background:#020617;"></span>#020617</td><td><span class="swatch" style="background:#F8FAFC;"></span>#F8FAFC</td><td>Outermost background, app shell</td></tr>
+    <tr><td><code>--bg-surface</code></td><td><span class="swatch" style="background:#0C1018;"></span>#0C1018</td><td><span class="swatch" style="background:#FFFFFF;"></span>#FFFFFF</td><td>Sidebar, header, footer surfaces</td></tr>
+    <tr><td><code>--bg-inset</code></td><td><span class="swatch" style="background:#141B2D;"></span>#141B2D</td><td><span class="swatch" style="background:#F1F5F9;"></span>#F1F5F9</td><td>Inset containers, progress bar tracks</td></tr>
+    <tr><td><code>--bg-card-inner</code></td><td>rgba(20, 27, 45, 0.5)</td><td>rgba(241, 245, 249, 0.8)</td><td>Inner card backgrounds, hover state</td></tr>
+</table>
+
+<h4>Text</h4>
+<table>
+    <tr><th>Token</th><th>Dark Value</th><th>Light Value</th><th>Purpose</th></tr>
+    <tr><td><code>--text-primary</code></td><td><span class="swatch" style="background:#F0F4FF;"></span>#F0F4FF</td><td><span class="swatch" style="background:#0F172A;"></span>#0F172A</td><td>Headings, primary labels, filenames</td></tr>
+    <tr><td><code>--text-secondary</code></td><td><span class="swatch" style="background:#A8B4D0;"></span>#A8B4D0</td><td><span class="swatch" style="background:#475569;"></span>#475569</td><td>Body text, descriptions, nav items</td></tr>
+    <tr><td><code>--text-muted</code></td><td><span class="swatch" style="background:#5E6B8A;"></span>#5E6B8A</td><td><span class="swatch" style="background:#94A3B8;"></span>#94A3B8</td><td>Timestamps, hints, status lines, section headers</td></tr>
+</table>
+
+<h4>Borders</h4>
+<table>
+    <tr><th>Token</th><th>Dark Value</th><th>Light Value</th><th>Purpose</th></tr>
+    <tr><td><code>--border-subtle</code></td><td>rgba(42, 53, 85, 0.6)</td><td>rgba(148, 163, 184, 0.3)</td><td>Card borders, dividers, input borders</td></tr>
+    <tr><td><code>--border-active</code></td><td>rgba(0, 212, 255, 0.3)</td><td>rgba(59, 130, 246, 0.4)</td><td>Active/focused element borders</td></tr>
+</table>
+
+<h4>Accent Colors (Shared Across Themes)</h4>
+<table>
+    <tr><th>Token</th><th>Value</th><th>Usage</th></tr>
+    <tr><td><code>--accent-cyan</code></td><td><span class="swatch" style="background:#00D4FF;"></span>#00D4FF</td><td>Primary accent: links, active chips, submit buttons, focus rings</td></tr>
+    <tr><td><code>--accent-emerald</code></td><td><span class="swatch" style="background:#00E5A0;"></span>#00E5A0</td><td>Success: monitored status, connected badge, coverage complete</td></tr>
+    <tr><td><code>--accent-violet</code></td><td><span class="swatch" style="background:#7B61FF;"></span>#7B61FF</td><td>AI: AI answer cards, AI-surfaced results badge, deferred state</td></tr>
+    <tr><td><code>--accent-pink</code></td><td><span class="swatch" style="background:#EA4D9B;"></span>#EA4D9B</td><td>Image file category color</td></tr>
+    <tr><td><code>--accent-yellow</code></td><td><span class="swatch" style="background:#FFD93D;"></span>#FFD93D</td><td>Decorative accent</td></tr>
+    <tr><td><code>--accent-red</code></td><td><span class="swatch" style="background:#FF4757;"></span>#FF4757</td><td>Destructive actions, error state</td></tr>
+    <tr><td><code>--accent-blue</code></td><td><span class="swatch" style="background:#3B82F6;"></span>#3B82F6</td><td>Legacy tokens, gradient endpoints</td></tr>
+    <tr><td><code>--accent-indigo</code></td><td><span class="swatch" style="background:#6366F1;"></span>#6366F1</td><td>Gradient endpoints, decorative gradients</td></tr>
+</table>
+
+<h4>Semantic Status Colors</h4>
+<table>
+    <tr><th>Color</th><th>Hex</th><th>Used For</th></tr>
+    <tr><td>Emerald</td><td>#00E5A0</td><td>Running, Monitored, Connected</td></tr>
+    <tr><td>Cyan</td><td>#00D4FF</td><td>Low Impact, Cataloging, Hashing, Info alerts</td></tr>
+    <tr><td>Amber</td><td>#F59E0B</td><td>Courtesy Paused, Battery Protected, Deferred, Warnings</td></tr>
+    <tr><td>Slate</td><td>#5E6B8A</td><td>Idle, Pending</td></tr>
+    <tr><td>Silver</td><td>#A8B4D0</td><td>Paused, Excluded</td></tr>
+    <tr><td>Rose</td><td>#F43F5E</td><td>Error, Critical alerts, alert badge background</td></tr>
+</table>
+
+<h4>Glass Tokens</h4>
+<table>
+    <tr><th>Token</th><th>Dark Value</th><th>Light Value</th></tr>
+    <tr><td><code>--glass-bg</code></td><td>rgba(12, 16, 24, 0.55)</td><td>rgba(255, 255, 255, 0.72)</td></tr>
+    <tr><td><code>--glass-border</code></td><td>rgba(255, 255, 255, 0.08)</td><td>rgba(0, 0, 0, 0.06)</td></tr>
+    <tr><td><code>--glass-shadow</code></td><td>0 8px 32px rgba(0,0,0,0.4)</td><td>0 8px 32px rgba(0,0,0,0.06)</td></tr>
+    <tr><td><code>--glass-inset</code></td><td>inset 0 1px 0 rgba(255,255,255,0.06)</td><td>inset 0 1px 0 rgba(255,255,255,0.8)</td></tr>
+    <tr><td><code>--glass-strong-bg</code></td><td>rgba(12, 16, 24, 0.35)</td><td>rgba(255, 255, 255, 0.55)</td></tr>
+    <tr><td><code>--glass-strong-border</code></td><td>rgba(255, 255, 255, 0.12)</td><td>rgba(0, 0, 0, 0.08)</td></tr>
+</table>
+
+<h4>Utility Tokens</h4>
+<table>
+    <tr><th>Token</th><th>Dark Value</th><th>Purpose</th></tr>
+    <tr><td><code>--scrollbar-track</code></td><td>#0f172a80</td><td>Custom scrollbar track background</td></tr>
+    <tr><td><code>--scrollbar-thumb</code></td><td>#47556999</td><td>Custom scrollbar thumb</td></tr>
+    <tr><td><code>--divider-color</code></td><td>rgba(255,255,255,0.08)</td><td>Section dividers</td></tr>
+    <tr><td><code>--grid-line</code></td><td>rgba(59,130,246,0.02)</td><td>Subtle grid-glow background pattern</td></tr>
+    <tr><td><code>--shine-color</code></td><td>rgba(229,231,235,0.08)</td><td>Card shine hover effect</td></tr>
+</table>
+
+<h3>3.2 Typography</h3>
+
+<table>
+    <tr><th>Context</th><th>Font Stack</th></tr>
+    <tr><td>Body (WebUI)</td><td><code>-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif</code></td></tr>
+    <tr><td>Monospace</td><td><code>font-mono</code> (Tailwind default: <code>ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace</code>)</td></tr>
+    <tr><td>Overlay (WinUI)</td><td>System default (Segoe UI Variable)</td></tr>
+</table>
+
+<table>
+    <tr><th>Element</th><th>Size</th><th>Weight</th><th>Example Usage</th></tr>
+    <tr><td>Page title / brand</td><td>30px (<code>text-3xl</code>)</td><td>300 light + 600 semibold</td><td>"Deep<strong>Search</strong>" wordmark</td></tr>
+    <tr><td>Card heading</td><td>14px (<code>text-sm</code>)</td><td>600 semibold</td><td>"DeepSearch Service" in hero card</td></tr>
+    <tr><td>Body text</td><td>14px (<code>text-sm</code>)</td><td>400 normal</td><td>Result filenames, descriptions</td></tr>
+    <tr><td>Small labels</td><td>12px (<code>text-xs</code>)</td><td>400&ndash;600</td><td>Status lines, chip labels, footer</td></tr>
+    <tr><td>Micro labels</td><td>10px (<code>text-[10px]</code>)</td><td>700 bold</td><td>Section headers ("COVERAGE", "FOLDER STATUS"), badges</td></tr>
+    <tr><td>Nano badges</td><td>9px (<code>text-[9px]</code>)</td><td>400&ndash;600</td><td>"AI" badge, indexing count badge</td></tr>
+</table>
+
+<h3>3.3 Glass-morphism Effects</h3>
+
+<p>The glass-morphism system defines two intensity levels, consumed by the <code>GlassCard</code> component.</p>
+
+<div class="accent-left">
+    <p><strong>Standard Glass</strong> (<code>.apple-glass</code>): <code>backdrop-filter: blur(40px) saturate(180%)</code>. Used for most cards, sidebar panels, and navigation elements. Border-radius is <code>rounded-2xl</code> (16px). Box-shadow combines the outer shadow (<code>--glass-shadow</code>) with a top-edge inset highlight (<code>--glass-inset</code>).</p>
+</div>
+
+<div class="accent-left" style="margin-top: 15px;">
+    <p><strong>Strong Glass</strong> (<code>.apple-glass-strong</code>): <code>backdrop-filter: blur(60px) saturate(200%)</code>. Used for hero cards and elevated modals. Adds a more pronounced multi-layer box-shadow with both top and bottom inset edges for a frosted-crystal appearance.</p>
+</div>
+
+<p>The <code>GlassCard</code> component (<code>components/GlassCard.jsx</code>) accepts a <code>glass</code> prop with values <code>"default"</code> or <code>"strong"</code>, and an optional <code>hover</code> prop that adds a cyan glow on hover with a subtle upward translation (<code>hover:-translate-y-0.5</code>).</p>
+
+<h3>3.4 Component Library</h3>
+
+<table>
+    <tr><th>Component</th><th>Source File</th><th>Description</th></tr>
+    <tr><td><code>GlassCard</code></td><td><code>components/GlassCard.jsx</code></td><td>Frosted-glass container with <code>glass="default"|"strong"</code> and optional hover effects. Wraps all dashboard cards.</td></tr>
+    <tr><td><code>StatusBadge</code></td><td><code>components/StatusBadge.jsx</code></td><td>Colored pill badge with variant-driven styling (<code>info</code>, <code>warning</code>, <code>error</code>). Used for scheduler state and indexing status.</td></tr>
+    <tr><td><code>DeepSearchLogo</code></td><td><code>components/DeepSearchLogo.jsx</code></td><td>SVG brand mark rendered at configurable <code>size</code>. Appears on search homepage (48px) and sidebar (32px).</td></tr>
+    <tr><td><code>ParallaxSection</code></td><td><code>components/ParallaxSection.jsx</code></td><td>Wraps dashboard sections with JS-driven parallax scrolling via <code>speed</code> and <code>delay</code> props.</td></tr>
+    <tr><td><code>SplashScreen</code></td><td><code>components/SplashScreen.jsx</code></td><td>Full-screen video splash shown once per session. Calls <code>onComplete</code> when finished; state persisted via <code>sessionStorage</code>.</td></tr>
+    <tr><td><code>FilePreview</code></td><td><code>components/FilePreview.jsx</code></td><td>Modal overlay for previewing file content from search results.</td></tr>
+    <tr><td><code>ComparisonView</code></td><td><code>components/ComparisonView.jsx</code></td><td>Side-by-side file comparison view for duplicate analysis.</td></tr>
+    <tr><td><code>Sidebar</code></td><td><code>components/Sidebar.jsx</code></td><td>220px fixed-width left navigation rail with grouped nav items, coverage card, AI engine selector, monitored folders list, and theme toggle.</td></tr>
+    <tr><td><code>RightSidebar</code></td><td><code>sidebars/RightSidebar.jsx</code></td><td>Contextual right sidebar providing page-specific supplementary information.</td></tr>
+    <tr><td><code>ActionButton</code></td><td>Inline in <code>SearchResults.jsx</code></td><td>14px icon button with hover background. Used for Open, Preview, Reveal, Copy Path actions on result rows.</td></tr>
+    <tr><td><code>TypeBadge</code></td><td>Inline in <code>SearchResults.jsx</code></td><td>Extension badge (<code>.PDF</code>, <code>.DOCX</code>) with category-driven background/foreground colors.</td></tr>
+    <tr><td><code>FileIcon</code></td><td>Inline in <code>SearchResults.jsx</code></td><td>Lucide icon colored by file category (documents=cyan, images=pink, videos=violet, audio=teal, archives=amber).</td></tr>
+</table>
+
+<p>All interactive icons are sourced from the <strong>Lucide</strong> icon library.</p>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>4. Information Architecture</h2>
+<!-- ================================================================== -->
+
+<h3>4.1 Site Map</h3>
+
+<pre>
+DeepSearch Application
+|
++-- Search Mode (no sidebars, no DataContext)
+|   +-- SearchHome ............... /search-home (default landing)
+|   +-- SearchResults ............ /search-results
+|
++-- Dashboard Mode (sidebars + DataContext polling)
+    +-- Coverage &amp; Status ....... /command-center
+    +-- Duplicate Intelligence ... /scan-engine
+    +-- Smart Cleanup ............ /cleanup        (lazy)
+    +-- Storage &amp; Drives ......... /storage        (lazy)
+    +-- File Monitor ............. /monitor        (lazy)
+    +-- Settings ................. /settings
+    +-- Achievements ............. /achievements   (lazy)
+    +-- Data Insights ............ /insights       (lazy)
+</pre>
+
+<h3>4.2 Navigation Model</h3>
+
+<p>The sidebar organizes navigation into three labeled groups:</p>
+
+<table>
+    <tr><th>Group</th><th>Items</th><th>Icon</th><th>Page ID</th></tr>
+    <tr><td rowspan="1"><strong>SEARCH</strong></td><td>Search</td><td>Search</td><td><code>search-home</code></td></tr>
+    <tr><td rowspan="4"><strong>DASHBOARD</strong></td><td>Coverage &amp; Status</td><td>Terminal</td><td><code>command-center</code></td></tr>
+    <tr><td>Duplicate Intelligence</td><td>Cpu</td><td><code>scan-engine</code></td></tr>
+    <tr><td>Smart Cleanup</td><td>Sparkles</td><td><code>cleanup</code></td></tr>
+    <tr><td>Storage &amp; Drives</td><td>HardDrive</td><td><code>storage</code></td></tr>
+    <tr><td rowspan="2"><strong>SYSTEM</strong></td><td>File Monitor</td><td>Activity</td><td><code>monitor</code></td></tr>
+    <tr><td>Settings</td><td>Settings</td><td><code>settings</code></td></tr>
+</table>
+
+<p>The active nav item receives a gradient background (<code>from-[rgba(0,212,255,0.15)] to-[rgba(0,229,160,0.15)]</code>) with a cyan text color and an active border. The File Monitor item displays an unread-alert badge (rose circle with count) when alerts are pending.</p>
+
+<h3>4.3 Dual-Mode Architecture</h3>
+
+<div class="accent-left">
+    <p>The <code>App.jsx</code> root component maintains a <code>currentPage</code> state and derives an <code>isSearchMode</code> boolean. When <code>isSearchMode</code> is <code>true</code> (pages <code>search-home</code> or <code>search-results</code>), the app renders a full-width layout with no sidebars and no <code>DataProvider</code> wrapper. This means zero background API polling occurs during the search experience.</p>
+</div>
+
+<p>When the user navigates to any dashboard page, the app wraps content in the <code>&lt;DataProvider&gt;</code> context, which activates the three-tier polling system, and renders both the left <code>Sidebar</code> and the <code>RightSidebar</code>. Page transitions use a 150ms opacity fade managed via <code>isTransitioning</code> state.</p>
+
+<p>Eagerly loaded dashboard pages: <code>CommandCenter</code>, <code>ScanEngine</code>, <code>SettingsPage</code>. Lazy-loaded (code-split) pages: <code>SmartCleanup</code>, <code>StorageTimeline</code>, <code>FileMonitor</code>, <code>SearchResults</code>, <code>Achievements</code>, <code>DataInsights</code>. A shared <code>PageLoader</code> component displays a spinning ring during Suspense fallback.</p>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>5. Page Designs</h2>
+<!-- ================================================================== -->
+
+<h3>5.1 SearchHome</h3>
+
+<p><strong>Source:</strong> <code>pages/SearchHome.jsx</code></p>
+
+<p><strong>Layout:</strong> Vertically and horizontally centered flex container, full viewport height, background <code>var(--bg-shell)</code>. No sidebars. No DataContext.</p>
+
+<p><strong>Components (top to bottom):</strong></p>
+<ol>
+    <li><strong>Logo &amp; Wordmark.</strong> <code>DeepSearchLogo</code> at 48px alongside "Deep<strong>Search</strong>" text (3xl, light/semibold split).</li>
+    <li><strong>Tagline.</strong> "Search everything on your machine" in muted text, 14px.</li>
+    <li><strong>Search Input.</strong> Full-width (max 576px) rounded-full pill input with Search icon, transparent background (<code>var(--bg-surface)</code>), subtle border. Focus state adds shadow and cyan border. When text is entered, a cyan "Search" submit button with ArrowRight icon appears inside the input.</li>
+    <li><strong>Smart Chips.</strong> Five horizontal pill buttons, each with a Lucide icon:
+        <ul>
+            <li>Recent Documents (FileText) &rarr; searches <code>ext:pdf,docx,xlsx,txt</code></li>
+            <li>Large Duplicates (Trash2) &rarr; opens dashboard</li>
+            <li>Similar Images (Image) &rarr; opens dashboard</li>
+            <li>Wasted Space (HardDrive) &rarr; searches <code>size:&gt;100MB</code></li>
+            <li>Duplicate Videos (Film) &rarr; opens dashboard</li>
+        </ul>
+    </li>
+    <li><strong>Status Line.</strong> Dynamic text showing indexing state: file count, folder count, or "Ready to search". Fetched via direct API calls (not DataContext).</li>
+    <li><strong>Footer Links.</strong> "Open Dashboard" link (cyan, with ArrowRight) and "Ctrl+K to focus search" hint (muted).</li>
+</ol>
+
+<p><strong>Data Sources:</strong> Lightweight polling at 30-second intervals, fetching only <code>api.getProgress()</code> and <code>api.getCoverageSummary()</code>. Polling pauses when the browser tab is hidden (visibility API).</p>
+
+<p><strong>Keyboard:</strong> Auto-focus on mount. Ctrl+K global shortcut focuses the search input. Enter submits the query.</p>
+
+<h4>ASCII Wireframe &mdash; SearchHome</h4>
+<pre>
++---------------------------------------------------------------+
+|                                                               |
+|                                                               |
+|                       [Logo Icon]                             |
+|                      DeepSearch                               |
+|              Search everything on your machine                |
+|                                                               |
+|           +-------------------------------------------+       |
+|           | [Q]  Search files, folders, content...    |       |
+|           +-------------------------------------------+       |
+|                                                               |
+|     [Recent Docs] [Large Dups] [Images] [Wasted] [Videos]     |
+|                                                               |
+|           12,450 files indexed across 8 folders               |
+|                                                               |
+|              Open Dashboard ->    Ctrl+K to focus             |
+|                                                               |
++---------------------------------------------------------------+
+</pre>
+
+<h3>5.2 SearchResults</h3>
+
+<p><strong>Source:</strong> <code>pages/SearchResults.jsx</code></p>
+
+<p><strong>Layout:</strong> Full-height flex column. Sticky header bar, scrollable content area (max-width 768px centered), and a footer bar. No sidebars. No DataContext.</p>
+
+<p><strong>Components:</strong></p>
+<ol>
+    <li><strong>Header Bar.</strong> Contains: Back arrow button, DeepSearchLogo (24px), search input (rounded-full, max 512px), and "Dashboard" link. Fixed at top with <code>var(--bg-surface)</code> background and bottom border.</li>
+    <li><strong>Coverage Warning Banner.</strong> Amber-toned rounded-lg alert with AlertTriangle icon. Shown when <code>coverageSummary</code> indicates folders are still being indexed. Text: "Some folders are still being indexed. Results may be incomplete."</li>
+    <li><strong>Results Count &amp; Filter Chips.</strong> Count display ("X results for 'query'"). Six filter chips (All, Documents, Images, Videos, Archives, Large Files) in rounded-full pills. Active chip gets cyan background with black text; inactive chips use elevated background with muted text.</li>
+    <li><strong>AI Answer Card.</strong> Violet-tinted rounded-xl card. Sparkles icon with "AI ANSWER" micro-label in violet. Answer text in primary color. Only appears when the AI engine returns a natural-language answer. Styled with <code>rgba(123,97,255,0.06)</code> background and <code>rgba(123,97,255,0.15)</code> border.</li>
+    <li><strong>Result Rows.</strong> Each <code>ResultRow</code> displays:
+        <ul>
+            <li>File icon (8x8 rounded-lg container with category-colored Lucide icon)</li>
+            <li>Filename (14px semibold, primary color) with TypeBadge and optional "AI" badge (violet)</li>
+            <li>Parent path (12px, muted)</li>
+            <li>Optional content snippet (12px, secondary, 2-line clamp)</li>
+            <li>File size (monospace, secondary) and modified time with Clock icon</li>
+            <li>Hover-revealed action buttons: Open (ExternalLink), Preview (Eye), Reveal (FolderOpen), Copy Path (Copy)</li>
+        </ul>
+        AI-surfaced results have a 2px violet left border. Selected rows get <code>var(--bg-elevated)</code> background.
+    </li>
+    <li><strong>Empty State.</strong> Large Search icon, "No results found" heading, contextual guidance text, and "Back to Search" link.</li>
+    <li><strong>Footer Bar.</strong> "Back to Search" link (muted) and "Esc to go back &middot; Ctrl+K to focus search" hint.</li>
+</ol>
+
+<p><strong>Search Orchestrator:</strong> The search engine follows a 5-step pipeline: (1) Parse query to detect power operators vs. natural language vs. keyword search; (2) Execute parallel text + AI queries; (3) Merge &amp; Rank using source-weighted scoring (filename &gt; path &gt; content &gt; AI for keywords; AI-first for natural language); (4) Client-side filter by type category; (5) Check for incomplete index coverage.</p>
+
+<h4>ASCII Wireframe &mdash; SearchResults</h4>
+<pre>
++---------------------------------------------------------------+
+| [<-]  [Logo]  [____Search input____]          Dashboard ->    |
++---------------------------------------------------------------+
+| ! Some folders are still being indexed...                     |
+|---------------------------------------------------------------|
+|  15 results for "project photos"                              |
+|  [All] [Documents] [*Images*] [Videos] [Archives] [Large]    |
+|---------------------------------------------------------------|
+|  +-- AI Answer Card -----------------------------------+      |
+|  | [*] AI ANSWER                                       |      |
+|  | Your project photos are primarily in D:\Photos...   |      |
+|  +-----------------------------------------------------+      |
+|                                                               |
+|  [IMG]  vacation-2025.jpg        .JPG         4.2 MB          |
+|         D:\Photos\Vacation                    3 days ago      |
+|                                  [Open] [Preview] [Reveal]    |
+|                                                               |
+|  [IMG]  birthday-party.png       .PNG  AI     12.1 MB         |
+|  |      D:\Photos\Events                     1 week ago      |
+|                                  [Open] [Preview] [Reveal]    |
+|                                                               |
+|  [DOC]  photo-catalog.xlsx       .XLSX        256 KB          |
+|         D:\Documents\Projects                2 months ago     |
+|         ...contains references to photo organization...       |
++---------------------------------------------------------------+
+| <- Back to Search         Esc to go back . Ctrl+K to focus    |
++---------------------------------------------------------------+
+</pre>
+
+<h3>5.3 CommandCenter (Coverage &amp; Status)</h3>
+
+<p><strong>Source:</strong> <code>pages/CommandCenter.jsx</code></p>
+
+<p><strong>Layout:</strong> Scrollable parallax container (<code>parallax-container p-6</code>) with ambient glow orbs. Each major section is wrapped in <code>ParallaxSection</code> with incrementing <code>speed</code> (0.06 to 0.12) and <code>delay</code> (0 to 150ms) for a layered scroll effect.</p>
+
+<p><strong>Sections:</strong></p>
+<ol>
+    <li><strong>Service Status Hero</strong> (<code>GlassCard glass="strong"</code>). Displays scheduler state with a color-coded icon badge (10x10 rounded-xl), "DeepSearch Service" label, state pill badge (e.g., "Running", "Idle", "Courtesy Paused"), optional "Connected" badge in emerald, description line with CPU percentage, and a Start/Pause scan toggle button.</li>
+    <li><strong>Coverage Summary Bar</strong> (<code>GlassCard</code>). "INDEXING COVERAGE" header with "X of Y folders fully indexed" counter. Segmented horizontal progress bar (3px height, rounded-full) with color-coded segments: green (monitored), cyan (in progress), slate (pending), amber (deferred). Below the bar, a legend row with colored dots and counts.</li>
+    <li><strong>Folder Coverage List.</strong> "FOLDER STATUS" section header. Each <code>FolderRow</code> displays folder path, status badge with icon (CheckCircle2, Loader2, Timer, AlertTriangle), file count, and size. Folders are grouped: active first, then monitored, then pending/deferred, then errors. Empty state shows a FolderOpen icon with guidance text.</li>
+    <li><strong>KPIs.</strong> Key performance indicators showing aggregate metrics from <code>stats</code> and <code>progress</code> data.</li>
+</ol>
+
+<p><strong>Scheduler State Configurations:</strong> Nine states are defined with distinct label, color, background, and icon: Idle, Running, LowImpact, CourtesyPaused, BatteryProtected, Paused, Deferred, Monitoring, Error.</p>
+
+<h3>5.4 ScanEngine (Duplicate Intelligence)</h3>
+
+<p><strong>Source:</strong> <code>pages/ScanEngine.jsx</code> (eagerly loaded)</p>
+
+<p>Displays duplicate detection results, grouping files by hash. Shows duplicate groups with file comparisons, total wasted space, and options to review or act on detected duplicates. Consumes <code>stats</code> from <code>DataContext</code>.</p>
+
+<h3>5.5 SmartCleanup</h3>
+
+<p><strong>Source:</strong> <code>pages/SmartCleanup.jsx</code> (lazy loaded)</p>
+
+<p>AI-powered cleanup recommendations. Presents categorized suggestions for removing duplicate or unnecessary files, with estimated space savings. Consumes <code>recommendations</code> from <code>DataContext</code> (slow poll, 30s).</p>
+
+<h3>5.6 StorageTimeline</h3>
+
+<p><strong>Source:</strong> <code>pages/StorageTimeline.jsx</code> (lazy loaded)</p>
+
+<p>Visualizes storage usage over time and across drives. Consumes <code>storageStatus</code> from <code>DataContext</code> (medium poll, 15s).</p>
+
+<h3>5.7 FileMonitor</h3>
+
+<p><strong>Source:</strong> <code>pages/FileMonitor.jsx</code> (lazy loaded)</p>
+
+<p>Displays real-time file system watcher status and alerts. Shows active watchers, recent file change events, and alert notifications. Consumes <code>alerts</code> from <code>DataContext</code> (medium poll, 15s). The sidebar nav item for File Monitor shows an unread alert count badge when alerts are pending.</p>
+
+<h3>5.8 Settings</h3>
+
+<p><strong>Source:</strong> <code>pages/SettingsPage.jsx</code> (eagerly loaded)</p>
+
+<p>Tabbed settings interface with toggle switches for startup behavior, indexing preferences, and system configuration. Consumes and mutates <code>settings</code> from <code>DataContext</code> (fast poll, 3s). Toggle state changes use optimistic updates.</p>
+
+<h3>5.9 Secondary Pages</h3>
+
+<p><strong>Achievements</strong> (<code>pages/Achievements.jsx</code>, lazy): Gamification layer showing unlocked achievements, XP feed, and active missions. Consumes <code>achievements</code>, <code>missions</code>, <code>xpFeed</code> from <code>DataContext</code> (slow poll, 30s).</p>
+
+<p><strong>DataInsights</strong> (<code>pages/DataInsights.jsx</code>, lazy): Advanced analytics and deep insights about indexed content. Consumes <code>deepInsights</code> from <code>DataContext</code> (slow poll, 30s).</p>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>6. WinUI Overlay Design</h2>
+<!-- ================================================================== -->
+
+<p><strong>Source:</strong> <code>SearchOverlayWindow.xaml</code> and <code>SearchOverlayWindow.xaml.cs</code></p>
+
+<h3>6.1 Window Specifications</h3>
+
+<table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Dimensions</td><td>700 x 500 pixels</td></tr>
+    <tr><td>Position</td><td>Horizontally centered, vertically 20% from top of work area</td></tr>
+    <tr><td>Always on top</td><td>Yes (<code>presenter.IsAlwaysOnTop = true</code>)</td></tr>
+    <tr><td>Resizable</td><td>No</td></tr>
+    <tr><td>Minimizable / Maximizable</td><td>No / No</td></tr>
+    <tr><td>Title bar &amp; border</td><td>Hidden (<code>SetBorderAndTitleBar(false, false)</code>)</td></tr>
+    <tr><td>Backdrop</td><td>Mica (<code>MicaBackdrop</code>)</td></tr>
+    <tr><td>Global hotkey</td><td>Ctrl+Shift+Space (registered via Win32 <code>RegisterHotKey</code>)</td></tr>
+</table>
+
+<h3>6.2 Layout Structure</h3>
+
+<p>The overlay uses a three-row <code>Grid</code> with <code>Background="#0C1018"</code> and 16px padding:</p>
+
+<ol>
+    <li><strong>Row 0 (Auto) &mdash; Search Bar.</strong> <code>AutoSuggestBox</code> with placeholder "Search files, folders, content...", QueryIcon "Find". Styled with <code>Background="#141B2D"</code>, <code>Foreground="#F0F4FF"</code>, <code>BorderBrush="#2A3555"</code>, <code>CornerRadius="8"</code>, <code>FontSize="16"</code>, and <code>Padding="12,8"</code>.</li>
+    <li><strong>Row 1 (Star) &mdash; Results List.</strong> <code>ListView</code> with transparent background, single selection mode, item click enabled. Each result item renders a <code>StackPanel</code> with:
+        <ul>
+            <li>Filename: <code>Foreground="#F0F4FF"</code>, FontSize 14, SemiBold, character ellipsis trimming</li>
+            <li>File path: <code>Foreground="#5E6B8A"</code>, FontSize 11</li>
+            <li>Size display + extension badge: <code>Foreground="#A8B4D0"</code> and <code>Foreground="#00D4FF"</code>, FontSize 11</li>
+        </ul>
+    </li>
+    <li><strong>Row 2 (Auto) &mdash; Status Bar.</strong> Two-column grid: left shows status text ("Press Escape to dismiss") in <code>#5E6B8A</code>, right shows "Open Dashboard" hyperlink in <code>#00D4FF</code>.</li>
+</ol>
+
+<h3>6.3 Keyboard UX</h3>
+
+<table>
+    <tr><th>Key</th><th>Action</th></tr>
+    <tr><td>Escape</td><td>Hide overlay window</td></tr>
+    <tr><td>Arrow Down</td><td>Move selection to next result item</td></tr>
+    <tr><td>Arrow Up</td><td>Move selection to previous result item</td></tr>
+    <tr><td>Enter</td><td>Open selected file with default application (<code>UseShellExecute</code>)</td></tr>
+    <tr><td>Ctrl+Enter</td><td>Reveal selected file in Windows Explorer (<code>explorer.exe /select</code>)</td></tr>
+</table>
+
+<p>The overlay auto-focuses the <code>SearchBox</code> on activation and auto-hides when the window loses activation (click outside).</p>
+
+<h3>6.4 Debounce &amp; Search</h3>
+
+<p>Text input changes trigger a 300ms debounce via <code>CancellationTokenSource</code>. Queries shorter than 2 characters are ignored. Results populate the <code>ObservableCollection&lt;OverlaySearchResult&gt;</code> bound to the <code>ListView</code>.</p>
+
+<h3>6.5 Status Bar Polling</h3>
+
+<p>A <code>DispatcherTimer</code> polls scheduler status every 5 seconds while the overlay is visible. The default label is a bullet followed by "Idle". Polling starts on <code>Show()</code> and stops on <code>Hide()</code>.</p>
+
+<h3>6.6 System Tray Icon &amp; Context Menu</h3>
+
+<p>The application registers a system tray icon via Win32 <code>Shell_NotifyIcon</code> with the tooltip "DeepSearch -- Monitoring folders". The tray icon supports:</p>
+
+<ul>
+    <li><strong>Double-click:</strong> Show/activate the main window.</li>
+    <li><strong>Right-click context menu</strong> (4 items):
+        <ol>
+            <li><strong>Show Search Overlay</strong> (IDM 1001) &mdash; Opens the search overlay window</li>
+            <li><strong>Open Dashboard</strong> (IDM 1002) &mdash; Activates the main dashboard window</li>
+            <li><em>Separator</em></li>
+            <li><strong>Pause Indexing</strong> (IDM 1003) &mdash; Pauses the background indexing scheduler</li>
+            <li><em>Separator</em></li>
+            <li><strong>Exit</strong> (IDM 1004) &mdash; Exits the application</li>
+        </ol>
+    </li>
+</ul>
+
+<h4>ASCII Wireframe &mdash; WinUI Overlay</h4>
+<pre>
++--- 700px -------------------------------------------+
+|  +-----------------------------------------------+  |
+|  | [Find] Search files, folders, content...      |  |
+|  +-----------------------------------------------+  |
+|                                                      |
+|  project-report.docx                                 |
+|  D:\Documents\Work\Reports                           |
+|  2.4 MB    .DOCX                                     |
+|                                                      |
+|  project-notes.txt                                   |
+|  D:\Documents\Work\Notes                             |
+|  48 KB     .TXT                                      |
+|                                                      |
+|  project-proposal.pdf                                |
+|  D:\Documents\Proposals                              |
+|  1.1 MB    .PDF                                      |
+|                                                      |
+|  (more results...)                                   |
+|                                                      |
+|  Press Escape to dismiss        [Open Dashboard]     |
++------------------------------------------------------+
+                  (Mica backdrop)
+</pre>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>7. Responsive Design Strategy</h2>
+<!-- ================================================================== -->
+
+<p>The WebUI is designed to operate within a WebView2 host window and therefore optimizes for desktop viewport sizes. Nonetheless, several responsive considerations are implemented:</p>
+
+<ul>
+    <li><strong>Sidebar collapse:</strong> The left sidebar has a fixed width of 220px (<code>w-[220px]</code>, <code>flex-shrink-0</code>). On extremely narrow viewports, the flex layout prevents it from collapsing below its minimum width.</li>
+    <li><strong>Search input scaling:</strong> The search input on SearchHome uses <code>max-w-xl</code> (576px) and on SearchResults uses <code>max-w-lg</code> (512px), ensuring the input does not stretch excessively on wide monitors.</li>
+    <li><strong>Content centering:</strong> Result content is constrained to <code>max-w-3xl</code> (768px) with horizontal auto margins.</li>
+    <li><strong>Responsive metadata:</strong> File size and modification date on <code>ResultRow</code> are hidden on small screens via <code>hidden sm:block</code>.</li>
+    <li><strong>Smart chip wrapping:</strong> The chip bar uses <code>flex-wrap gap-2</code>, allowing chips to reflow to multiple lines on narrower viewports.</li>
+    <li><strong>Scrollable regions:</strong> Dashboard pages use <code>overflow-y-auto h-full</code> with thin custom scrollbars. The app shell prevents horizontal overflow with <code>overflow-hidden</code>.</li>
+</ul>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>8. Accessibility Considerations</h2>
+<!-- ================================================================== -->
+
+<ul>
+    <li><strong>Color contrast:</strong> All text tokens maintain a minimum contrast ratio against their respective backgrounds. Primary text (<code>#F0F4FF</code>) on shell (<code>#020617</code>) exceeds WCAG AAA. The light theme uses equally high-contrast pairings.</li>
+    <li><strong>Focus indicators:</strong> The search input receives a visible <code>border-[var(--accent-cyan)]</code> and <code>shadow-lg</code> on focus. Sidebar nav items use gradient backgrounds for active state.</li>
+    <li><strong>Keyboard navigation:</strong> All interactive elements are rendered as <code>&lt;button&gt;</code> elements with proper focus order. The search overlay supports full keyboard-only operation (Escape, Arrow keys, Enter, Ctrl+Enter).</li>
+    <li><strong>Semantic HTML:</strong> The sidebar uses an <code>&lt;aside&gt;</code> element with <code>&lt;nav&gt;</code> for navigation. Search forms use <code>&lt;form&gt;</code> with proper <code>onSubmit</code> handling.</li>
+    <li><strong>Screen reader text:</strong> Action buttons include <code>title</code> attributes providing accessible labels (e.g., "Open", "Preview", "Reveal", "Copy Path").</li>
+    <li><strong>Reduced motion:</strong> Animations use <code>transition-all duration-200</code> and similar short durations. Glass-morphism transitions (300ms) are subtle. The parallax effect is JavaScript-driven and could be disabled via a <code>prefers-reduced-motion</code> media query.</li>
+    <li><strong>Font smoothing:</strong> Body element applies <code>-webkit-font-smoothing: antialiased</code> and <code>-moz-osx-font-smoothing: grayscale</code> for crisp text rendering.</li>
+</ul>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>9. Interaction Patterns</h2>
+<!-- ================================================================== -->
+
+<h3>9.1 Search Submission Flow</h3>
+
+<ol>
+    <li>User types query in SearchHome input (auto-focused on mount).</li>
+    <li>As text is entered, the cyan "Search" button with ArrowRight icon appears.</li>
+    <li>User presses Enter or clicks the button.</li>
+    <li><code>onSearch(query)</code> fires, setting <code>searchQuery</code> state and switching <code>currentPage</code> to <code>"search-results"</code>.</li>
+    <li>SearchResults mounts, invoking the SearchOrchestrator:
+        <ul>
+            <li>Parse: Detect power operators (<code>size:</code>, <code>ext:</code>, <code>type:</code>, <code>mtime:</code>, <code>path:</code>), natural language (starter words + filler word count), or plain keyword.</li>
+            <li>Execute: Parallel <code>api.search()</code> (text) + <code>api.queryAI()</code> (AI) calls.</li>
+            <li>Merge &amp; Rank: Deduplicate by path, score by source priority and keyword match location.</li>
+            <li>Filter: Auto-apply type filter if a type intent is detected from query synonyms (e.g., "photos" maps to images).</li>
+        </ul>
+    </li>
+    <li>Results render with a loading spinner (Loader2 with cyan color, animate-spin).</li>
+</ol>
+
+<h3>9.2 Smart Chip Navigation</h3>
+
+<p>Chips have two behaviors: <code>type: 'search'</code> chips invoke <code>onSearch(chip.query)</code> with a pre-defined power operator query; <code>type: 'dashboard'</code> chips invoke <code>onOpenDashboard()</code> to switch to the CommandCenter.</p>
+
+<h3>9.3 Debounce Patterns</h3>
+
+<table>
+    <tr><th>Context</th><th>Debounce</th><th>Implementation</th></tr>
+    <tr><td>WinUI overlay text input</td><td>300ms</td><td><code>CancellationTokenSource</code> + <code>Task.Delay(300, token)</code></td></tr>
+    <tr><td>SearchHome status polling</td><td>30,000ms interval</td><td><code>setInterval(fetchStatus, 30000)</code> with visibility-change pause</td></tr>
+    <tr><td>Overlay scheduler polling</td><td>5,000ms interval</td><td><code>DispatcherTimer</code> with <code>Interval = TimeSpan.FromSeconds(5)</code></td></tr>
+</table>
+
+<h3>9.4 Optimistic Updates</h3>
+
+<p>Settings toggles apply state changes immediately in the UI before the API response returns. The DataContext fast-polls settings every 3 seconds, which will reconcile any failed updates.</p>
+
+<h3>9.5 DataContext Polling Tiers</h3>
+
+<table>
+    <tr><th>Tier</th><th>Interval</th><th>Data Sources</th></tr>
+    <tr><td>Fast</td><td>3 seconds</td><td><code>progress</code>, <code>stats</code>, <code>settings</code>, <code>folders</code>, <code>profile</code>, <code>aiStatus</code>, <code>diagnostics</code></td></tr>
+    <tr><td>Medium</td><td>15 seconds</td><td><code>smartFolders</code>, <code>alerts</code>, <code>storageStatus</code>, <code>cloudStatus</code>, <code>contentCategories</code>, <code>folderCoverage</code>, <code>coverageSummary</code></td></tr>
+    <tr><td>Slow</td><td>30 seconds</td><td><code>recommendations</code>, <code>deepInsights</code>, <code>achievements</code>, <code>missions</code>, <code>xpFeed</code>, <code>scanHistory</code>, <code>fileTypes</code>, <code>autoTune</code></td></tr>
+    <tr><td>Lazy</td><td>On-demand</td><td><code>searchHistory</code>, <code>indexingConfig</code>, archive inspection, file tags, export, diagnostics estimate</td></tr>
+</table>
+
+<p>All polling pauses automatically when the browser tab is hidden (document visibility API) and resumes immediately on tab re-focus.</p>
+
+<h3>9.6 Page Transition Animation</h3>
+
+<p>When navigating between dashboard pages, a 150ms opacity fade is applied: <code>setIsTransitioning(true)</code>, then after 150ms via <code>setTimeout</code>, the page switches and <code>isTransitioning</code> is set back to <code>false</code>. The main content area has <code>transition-opacity duration-200</code>.</p>
+
+<h3>9.7 Splash Screen</h3>
+
+<p>A <code>SplashScreen</code> component renders on first session load (tracked via <code>sessionStorage['deepsearch-splash-seen']</code>). The splash plays a video (<code>splash.mp4</code>) and calls <code>onComplete</code> when finished. The rest of the app shell renders with <code>opacity-0</code> during splash and fades in with <code>transition-opacity duration-500</code> after completion.</p>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>10. Empty States &amp; Error States</h2>
+<!-- ================================================================== -->
+
+<h3>10.1 Empty States</h3>
+
+<table>
+    <tr><th>Page / Context</th><th>Visual</th><th>Message</th></tr>
+    <tr><td>SearchResults (no results, filter active)</td><td>Search icon (40px, border-subtle color)</td><td>"No results found" + "No {type} files match your search. Try the 'All' filter."</td></tr>
+    <tr><td>SearchResults (no results, index incomplete)</td><td>Search icon (40px)</td><td>"No results found" + "Some folders are still being indexed. Results may improve as indexing progresses."</td></tr>
+    <tr><td>SearchResults (no results, index complete)</td><td>Search icon (40px)</td><td>"No results found" + "Try different terms or use operators like size:&gt;100MB or ext:pdf"</td></tr>
+    <tr><td>CommandCenter (no folders)</td><td>FolderOpen icon (32px, muted, 40% opacity)</td><td>"No folders configured" + "Add folders in Settings or wait for auto-discovery to detect your library folders."</td></tr>
+    <tr><td>SearchHome (no files indexed)</td><td>Status line text</td><td>"DeepSearch is getting started. Your files are being indexed in the background."</td></tr>
+    <tr><td>WinUI overlay (short query)</td><td>Status bar text</td><td>"Type to search..."</td></tr>
+</table>
+
+<h3>10.2 Error States</h3>
+
+<table>
+    <tr><th>Condition</th><th>Indicator</th><th>Recovery</th></tr>
+    <tr><td>Service disconnected (SearchHome)</td><td>Status line: "Connecting to DeepSearch service..."</td><td>Automatic reconnect via 30s polling</td></tr>
+    <tr><td>Service disconnected (Dashboard)</td><td>Sidebar AI engine card shows "Offline"</td><td>Automatic reconnect via 3s fast poll</td></tr>
+    <tr><td>Folder error (CommandCenter)</td><td>FolderRow with AlertTriangle icon, rose color (<code>#F43F5E</code>), "Error" label</td><td>User addresses filesystem issue; next poll updates status</td></tr>
+    <tr><td>Scheduler error</td><td>Service hero badge shows "Error" in rose with XCircle icon</td><td>Automatic recovery or manual restart via Start Scan button</td></tr>
+    <tr><td>Search API failure</td><td>Results set to empty array; no error toast</td><td>User can retry search</td></tr>
+    <tr><td>AI query failure</td><td>AI answer is null; text results still display</td><td>Graceful degradation; text search operates independently</td></tr>
+    <tr><td>Critical alert</td><td>Rose-tinted alert card with <code>#F43F5E</code> badge in FileMonitor; unread count badge on sidebar nav item</td><td>User marks alert as read</td></tr>
+</table>
+
+<hr>
+
+<!-- ================================================================== -->
+<h2>11. Keyboard Shortcuts Reference</h2>
+<!-- ================================================================== -->
+
+<table>
+    <tr><th>Shortcut</th><th>Context</th><th>Action</th></tr>
+    <tr><td>Ctrl+Shift+Space</td><td>Global (system-wide)</td><td>Toggle search overlay window</td></tr>
+    <tr><td>Ctrl+K</td><td>WebUI (any page)</td><td>Focus search input</td></tr>
+    <tr><td>Enter</td><td>SearchHome input</td><td>Submit search query</td></tr>
+    <tr><td>Escape</td><td>SearchResults</td><td>Navigate back to SearchHome</td></tr>
+    <tr><td>Escape</td><td>WinUI overlay</td><td>Hide overlay window</td></tr>
+    <tr><td>Arrow Down</td><td>WinUI overlay</td><td>Select next result</td></tr>
+    <tr><td>Arrow Up</td><td>WinUI overlay</td><td>Select previous result</td></tr>
+    <tr><td>Enter</td><td>WinUI overlay (result selected)</td><td>Open file with default application</td></tr>
+    <tr><td>Ctrl+Enter</td><td>WinUI overlay (result selected)</td><td>Reveal file in Windows Explorer</td></tr>
+    <tr><td>Click outside</td><td>WinUI overlay</td><td>Auto-hide overlay (deactivation)</td></tr>
+</table>
+
+<hr>
+
+<div class="footer">
+    <p>&copy; 2026 Jaitra Labs. All rights reserved.</p>
+</div>
+
+</body>
+</html>

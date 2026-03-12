@@ -1,0 +1,35 @@
+DeepSearch (DeepDuplicateFinder)
+Copyright 2026 JaitraLabs
+
+This product includes software developed by JaitraLabs.
+
+=========================================================================
+
+This project uses the following Apache 2.0 licensed dependencies that
+require attribution per the terms of the Apache License, Version 2.0:
+
+=========================================================================
+
+Dapper
+Copyright Dapper Contributors
+Licensed under the Apache License, Version 2.0
+https://github.com/DapperLib/Dapper
+
+Dapper is a simple object mapper for .NET used in this project for
+lightweight data access against the SQLite database.
+
+=========================================================================
+
+SQLitePCLRaw
+Copyright Eric Sink
+Licensed under the Apache License, Version 2.0
+https://github.com/ericsink/SQLitePCL.raw
+
+SQLitePCLRaw provides the low-level SQLite bindings used by this project
+for local database storage.
+
+=========================================================================
+
+For the full text of the Apache License, Version 2.0, see the LICENSE
+file in this repository or visit:
+http://www.apache.org/licenses/LICENSE-2.0

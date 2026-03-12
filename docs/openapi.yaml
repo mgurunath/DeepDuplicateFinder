@@ -1,0 +1,453 @@
+openapi: 3.0.3
+info:
+  title: DeepSearch API
+  description: Local-first file intelligence service API
+  version: 1.0.0
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+  contact:
+    name: JaitraLabs
+
+servers:
+  - url: http://localhost:5178
+    description: Local development server
+
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      tags: [Health]
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  version:
+                    type: string
+
+  /api/progress:
+    get:
+      summary: Current scan progress and scheduler state
+      operationId: getProgress
+      tags: [Scan]
+      responses:
+        '200':
+          description: Scan progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+
+  /api/search:
+    get:
+      summary: Search indexed files
+      operationId: searchFiles
+      tags: [Search]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query with optional power operators
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileRecord'
+
+  /api/stats:
+    get:
+      summary: File index statistics
+      operationId: getStats
+      tags: [Stats]
+      responses:
+        '200':
+          description: Index statistics
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/stats/types:
+    get:
+      summary: File type breakdown
+      operationId: getFileTypeStats
+      tags: [Stats]
+      responses:
+        '200':
+          description: File types with counts and sizes
+
+  /api/dupes/exact:
+    get:
+      summary: Exact duplicate groups
+      operationId: getExactDupes
+      tags: [Duplicates]
+      parameters:
+        - name: minCount
+          in: query
+          schema:
+            type: integer
+            default: 2
+      responses:
+        '200':
+          description: Duplicate groups
+
+  /api/dupes/near:
+    get:
+      summary: Near-duplicate files
+      operationId: getNearDupes
+      tags: [Duplicates]
+      responses:
+        '200':
+          description: Near-duplicate matches
+
+  /api/dupes/folders:
+    get:
+      summary: Folder-level duplicates
+      operationId: getFolderDupes
+      tags: [Duplicates]
+      responses:
+        '200':
+          description: Overlapping folder structures
+
+  /api/scan/start:
+    post:
+      summary: Start a scan
+      operationId: startScan
+      tags: [Scan]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rootPath:
+                  type: string
+      responses:
+        '200':
+          description: Scan started
+
+  /api/scan/stop:
+    post:
+      summary: Stop the current scan
+      operationId: stopScan
+      tags: [Scan]
+      responses:
+        '200':
+          description: Scan stopped
+
+  /api/folders:
+    get:
+      summary: List watched root folders
+      operationId: getFolders
+      tags: [Folders]
+      responses:
+        '200':
+          description: Root folders
+
+  /api/folders/add:
+    post:
+      summary: Add a root folder
+      operationId: addFolder
+      tags: [Folders]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+      responses:
+        '200':
+          description: Folder added
+
+  /api/coverage:
+    get:
+      summary: Per-folder coverage records
+      operationId: getCoverage
+      tags: [Coverage]
+      responses:
+        '200':
+          description: Folder coverage data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FolderCoverage'
+
+  /api/coverage/summary:
+    get:
+      summary: Aggregated coverage summary
+      operationId: getCoverageSummary
+      tags: [Coverage]
+      responses:
+        '200':
+          description: Coverage counts by status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverageSummary'
+
+  /api/coverage/defer:
+    post:
+      summary: Defer a folder
+      operationId: deferFolder
+      tags: [Coverage]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rootPath]
+              properties:
+                rootPath:
+                  type: string
+      responses:
+        '200':
+          description: Folder deferred
+
+  /api/coverage/exclude:
+    post:
+      summary: Exclude a folder
+      operationId: excludeFolder
+      tags: [Coverage]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rootPath]
+              properties:
+                rootPath:
+                  type: string
+      responses:
+        '200':
+          description: Folder excluded
+
+  /api/coverage/include:
+    post:
+      summary: Re-include a folder
+      operationId: includeFolder
+      tags: [Coverage]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rootPath]
+              properties:
+                rootPath:
+                  type: string
+      responses:
+        '200':
+          description: Folder re-included
+
+  /api/intelligence/status:
+    get:
+      summary: LLM provider status
+      operationId: getIntelligenceStatus
+      tags: [Intelligence]
+      responses:
+        '200':
+          description: AI status
+
+  /api/intelligence/query:
+    post:
+      summary: Natural language query
+      operationId: queryAI
+      tags: [Intelligence]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question:
+                  type: string
+      responses:
+        '200':
+          description: AI response
+
+  /api/intelligence/deep-insights:
+    get:
+      summary: Deep insight cards
+      operationId: getDeepInsights
+      tags: [Intelligence]
+      responses:
+        '200':
+          description: Insight cards (cached 5 min)
+
+  /api/watcher/status:
+    get:
+      summary: FileSystemWatcher metrics
+      operationId: getWatcherStatus
+      tags: [Monitoring]
+      responses:
+        '200':
+          description: Watcher event counters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatcherStatus'
+
+  /api/settings:
+    get:
+      summary: Service configuration
+      operationId: getSettings
+      tags: [Settings]
+      responses:
+        '200':
+          description: Current settings
+
+  /api/settings/cpu:
+    post:
+      summary: Set CPU governor cap
+      operationId: setCpuCap
+      tags: [Settings]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cpuCap]
+              properties:
+                cpuCap:
+                  type: integer
+                  minimum: 5
+                  maximum: 95
+      responses:
+        '200':
+          description: CPU cap updated
+
+components:
+  schemas:
+    FileRecord:
+      type: object
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        ext:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+        modifiedAt:
+          type: string
+          format: date-time
+
+    Progress:
+      type: object
+      properties:
+        schedulerState:
+          type: string
+          enum: [Idle, Running, LowImpact, CourtesyPaused, BatteryProtected, Paused, Deferred, Monitoring, Error]
+        phase:
+          type: string
+        totalFiles:
+          type: integer
+        processedFiles:
+          type: integer
+        percent:
+          type: number
+        cpuPercent:
+          type: number
+        cpuCap:
+          type: integer
+
+    FolderCoverage:
+      type: object
+      properties:
+        rootPath:
+          type: string
+        status:
+          type: string
+          enum: [pending, cataloging, hashing, monitored, deferred, excluded, error]
+        filesTotal:
+          type: integer
+        filesIndexed:
+          type: integer
+        filesHashed:
+          type: integer
+        lastScanAt:
+          type: string
+          format: date-time
+        errorMessage:
+          type: string
+          nullable: true
+        source:
+          type: string
+          enum: [auto, manual]
+
+    CoverageSummary:
+      type: object
+      properties:
+        monitored:
+          type: integer
+        cataloging:
+          type: integer
+        hashing:
+          type: integer
+        pending:
+          type: integer
+        deferred:
+          type: integer
+        excluded:
+          type: integer
+        error:
+          type: integer
+        totalFolders:
+          type: integer
+
+    WatcherStatus:
+      type: object
+      properties:
+        rawEventsObserved:
+          type: integer
+        eventsQueued:
+          type: integer
+        eventsProcessed:
+          type: integer
+        eventsDropped:
+          type: integer
+
+tags:
+  - name: Health
+    description: Service health and diagnostics
+  - name: Search
+    description: File search
+  - name: Stats
+    description: File statistics
+  - name: Duplicates
+    description: Duplicate detection
+  - name: Scan
+    description: Scan control
+  - name: Folders
+    description: Root folder management
+  - name: Coverage
+    description: Folder coverage tracking
+  - name: Intelligence
+    description: AI/LLM features
+  - name: Monitoring
+    description: FileSystemWatcher metrics
+  - name: Settings
+    description: Service configuration

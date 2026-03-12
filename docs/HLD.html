@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSearch &mdash; High-Level Design Document</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #FFFFFF;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.7;
+            color: #333333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 50px 40px;
+            color: #333333;
+        }
+        h1 {
+            color: #333333;
+            font-size: 32px;
+            text-align: center;
+            border-bottom: 2px solid #DDDDDD;
+            padding-bottom: 20px;
+        }
+        h2 {
+            color: #0066FF;
+            font-size: 24px;
+            margin-top: 40px;
+        }
+        h3 {
+            color: #333333;
+            font-size: 20px;
+            margin-top: 25px;
+        }
+        h4 {
+            color: #333333;
+            font-size: 17px;
+            margin-top: 20px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+        th, td {
+            border: 1px solid #DDDDDD;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 14px;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        hr {
+            border: 0;
+            height: 1px;
+            background-color: #DDDDDD;
+            margin-top: 50px;
+            margin-bottom: 30px;
+        }
+        .accent-left {
+            border-left: 4px solid #0066FF;
+            padding-left: 15px;
+            margin: 15px 0;
+        }
+        code {
+            background-color: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        pre {
+            background-color: #f0f0f0;
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .footer {
+            text-align: center;
+            color: #777777;
+            font-size: 14px;
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid #DDDDDD;
+        }
+        ul, ol {
+            padding-left: 24px;
+        }
+        li {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Logo -->
+    <div style="text-align: center; margin-bottom: 50px;">
+        <img src="../JaitraLabs.png" alt="Jaitra Labs" style="max-width: 250px;">
+    </div>
+
+    <h1>DeepSearch &mdash; High-Level Design Document</h1>
+
+    <p style="text-align: center; color: #777777; font-size: 14px;">
+        Version 1.0 &bull; March 2026 &bull; Apache 2.0 License
+    </p>
+
+    <!-- ================================================================ -->
+    <h2>1. Document Control</h2>
+    <!-- ================================================================ -->
+
+    <table>
+        <tr><th style="width:180px;">Field</th><th>Value</th></tr>
+        <tr><td>Document Title</td><td>DeepSearch &mdash; High-Level Design</td></tr>
+        <tr><td>Version</td><td>1.0</td></tr>
+        <tr><td>Date</td><td>2026-03-08</td></tr>
+        <tr><td>Status</td><td>Released</td></tr>
+        <tr><td>Author</td><td>JaitraLabs Engineering</td></tr>
+        <tr><td>Classification</td><td>Internal / Auditor</td></tr>
+        <tr><td>License</td><td>Apache 2.0</td></tr>
+        <tr><td>Copyright</td><td>&copy; 2026 JaitraLabs</td></tr>
+    </table>
+
+    <h3>Revision History</h3>
+    <table>
+        <tr><th>Version</th><th>Date</th><th>Author</th><th>Changes</th></tr>
+        <tr><td>1.0</td><td>2026-03-08</td><td>JaitraLabs Engineering</td><td>Initial release</td></tr>
+    </table>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>2. Executive Summary</h2>
+    <!-- ================================================================ -->
+
+    <p>
+        DeepSearch is an AI-powered duplicate file detection and storage optimization application for Windows.
+        It employs a <strong>three-tier architecture</strong> consisting of a .NET 8 background service,
+        a React/Vite web-based user interface, and a WinUI 3 desktop client shell. The system continuously
+        indexes, hashes, and analyzes files across user-designated folders, identifying exact duplicates
+        (SHA-256), near-duplicates (perceptual hashing), block-level containment overlaps, and video
+        frame-level overlaps.
+    </p>
+    <div class="accent-left">
+        <p>
+            <strong>Key design principles:</strong> non-intrusive background scanning with CPU courtesy mode,
+            single-file SQLite persistence, local-first privacy with optional AI intelligence layers
+            (Ollama / cloud LLM), and a dual-mode UI that separates fast search from full dashboard
+            polling.
+        </p>
+    </div>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>3. System Architecture Overview</h2>
+    <!-- ================================================================ -->
+
+    <p>
+        The system is structured into three independent tiers communicating over HTTP REST on
+        <code>127.0.0.1:5178</code>. The background service is the single source of truth; both the
+        WebUI and the WinUI 3 client are stateless consumers of the service API.
+    </p>
+
+    <h3>3.1 Architecture Diagram</h3>
+
+    <pre>
+ +----------------------------------------------------------------------+
+ |                         Windows Desktop                              |
+ |                                                                      |
+ |  +-------------------------------+   +----------------------------+  |
+ |  |       WinUI 3 Client          |   |    Browser / WebView2      |  |
+ |  |  (DeepDuplicateFinder.exe)    |   |                            |  |
+ |  |                               |   |   +--------------------+   |  |
+ |  |  MainWindow.xaml.cs           |   |   |    React WebUI     |   |  |
+ |  |  SearchOverlayWindow.xaml.cs  |   |   |    (Vite SPA)      |   |  |
+ |  |  ServiceClient.cs             |   |   |                    |   |  |
+ |  |  System Tray + Hotkey         |   |   |  9 Pages + Sidebar |   |  |
+ |  |  (Ctrl+Shift+Space)           |   |   |  DataContext.jsx   |   |  |
+ |  +--------------|----------------+   |   |  api.js            |   |  |
+ |                 |                    |   +---------|----------+   |  |
+ |                 |  HTTP REST         |             |  HTTP REST   |  |
+ |                 |  (ServiceClient)   |             |  (fetch)     |  |
+ |                 v                    |             v              |  |
+ |  +--------------+------------------------------------+-----------+  |
+ |  |            DeepDupService (.NET 8 Worker Service)             |  |
+ |  |            http://127.0.0.1:5178                              |  |
+ |  |                                                               |  |
+ |  |  Program.cs    ── Kestrel host, 60+ API endpoints             |  |
+ |  |  IndexWorker   ── 5-pass scan orchestrator + FSWatcher        |  |
+ |  |  Store.cs      ── SQLite via Dapper (WAL mode)                |  |
+ |  |  CpuGovernor   ── CPU throttling, idle/fullscreen detection   |  |
+ |  |  Hashing       ── SHA-256 file hashing                        |  |
+ |  |  Jds.Core      ── Content analysis, near-dupe, privacy, AI    |  |
+ |  |  Intelligence  ── LLMRouter, OllamaProvider, CloudLLMProvider |  |
+ |  |                                                               |  |
+ |  +-------------------------------|-------------------------------+  |
+ |                                  |                                  |
+ |                                  v                                  |
+ |                     +------------------------+                      |
+ |                     |    SQLite Database      |                      |
+ |                     |    deepdup.db (WAL)     |                      |
+ |                     |    15+ tables           |                      |
+ |                     +------------------------+                      |
+ |                                                                      |
+ |  +----------------------------------------------------------------+  |
+ |  |              Windows File System (NTFS)                        |  |
+ |  |   FileSystemWatcher instances monitor each watched root        |  |
+ |  +----------------------------------------------------------------+  |
+ +----------------------------------------------------------------------+
+    </pre>
+
+    <h3>3.2 Communication Flow</h3>
+
+    <pre>
+ User Action                WinUI / WebUI               Service              SQLite
+ -----------                -------------               -------              ------
+ Press Ctrl+Shift+Space --> SearchOverlayWindow.Show()
+                            Type query   --> GET /api/search?q=...
+                                                        Store.SearchByName()
+                                                        Store.QueryByFilter() --> SELECT ...
+                                         <-- JSON results
+                            Display results
+
+ Click "Start Scan"  ----> POST /api/scan/start
+                                                        IndexWorker.RequestScan()
+                                                        RunMultiPassScanAsync()
+                                                          Pass 1: Catalog
+                                                          Pass 2: Hash
+                                                          Pass 3: Deep Analysis
+                                                          Pass 4: Near-Dupe Grouping
+                                                          Pass 5: Block Hashing
+ DataContext polls   ----> GET /api/progress (3s)
+                                                        SystemSignals snapshot --> return JSON
+                        <-- { isRunning, phase, filesScanned, ... }
+    </pre>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>4. Component Architecture</h2>
+    <!-- ================================================================ -->
+
+    <!-- 4.1 DeepDupService -->
+    <h3>4.1 DeepDupService (Background Service)</h3>
+
+    <div class="accent-left">
+        <p><strong>Project:</strong> <code>DeepDupService/DeepDupService.csproj</code></p>
+        <p><strong>Target:</strong> .NET 8.0 (<code>Microsoft.NET.Sdk.Web</code>)</p>
+        <p><strong>Hosting:</strong> Kestrel web server, installable as a Windows Service
+        via <code>builder.Host.UseWindowsService()</code></p>
+    </div>
+
+    <p>
+        The service registers the following core singletons on startup in <code>Program.cs</code>:
+    </p>
+
+    <table>
+        <tr><th>Service</th><th>Type</th><th>Purpose</th></tr>
+        <tr><td><code>Store</code></td><td>Singleton</td><td>SQLite persistence layer (Dapper ORM)</td></tr>
+        <tr><td><code>Hashing</code></td><td>Singleton</td><td>SHA-256 file hashing engine</td></tr>
+        <tr><td><code>SystemSignals</code></td><td>Singleton</td><td>Thread-safe progress counters shared with API</td></tr>
+        <tr><td><code>CpuGovernor</code></td><td>Singleton</td><td>CPU throttling, courtesy mode, fullscreen detection</td></tr>
+        <tr><td><code>IndexWorker</code></td><td>Hosted Service</td><td>Background scan orchestrator</td></tr>
+        <tr><td><code>TieredIndexConfig</code></td><td>Singleton</td><td>Folder classification (4-stage priority)</td></tr>
+        <tr><td><code>ContentAnalyzer</code></td><td>Singleton</td><td>FTS5 text extraction, content categorization</td></tr>
+        <tr><td><code>NearDuplicateDetector</code></td><td>Singleton</td><td>Perceptual hashing and grouping</td></tr>
+        <tr><td><code>LLMRouter</code></td><td>Singleton</td><td>Routes AI queries to Ollama or cloud LLM</td></tr>
+        <tr><td><code>AdaptiveIntelligence</code></td><td>Hosted Service</td><td>UX telemetry analysis, auto-tune suggestions</td></tr>
+        <tr><td><code>PrivacyManager</code></td><td>Singleton</td><td>PIN lock, privacy settings (Jds.Core)</td></tr>
+        <tr><td><code>CloudManager</code></td><td>Singleton</td><td>Cloud sync status (Jds.Core)</td></tr>
+        <tr><td><code>StorageManager</code></td><td>Singleton</td><td>Drive/storage status reporting (Jds.Core)</td></tr>
+    </table>
+
+    <p>
+        The service binds exclusively to <code>http://127.0.0.1:5178</code> via <code>app.Urls.Add()</code>.
+        CORS is configured to allow any origin, method, and header to support both the served SPA and
+        external browser access during development.
+    </p>
+
+    <!-- 4.2 IndexWorker -->
+    <h3>4.2 IndexWorker (Scan Orchestrator)</h3>
+
+    <div class="accent-left">
+        <p><strong>File:</strong> <code>DeepDupService/IndexWorker.cs</code></p>
+        <p><strong>Base class:</strong> <code>BackgroundService</code></p>
+    </div>
+
+    <p>
+        <code>IndexWorker</code> is the scan state machine. It yields immediately on startup
+        (<code>await Task.Yield()</code>) to avoid blocking API readiness, then enters a demand-driven
+        main loop controlled by <code>ManualResetEventSlim _scanRequested</code>.
+    </p>
+
+    <h4>Startup Sequence</h4>
+    <ol>
+        <li>Yield to let Kestrel finish binding.</li>
+        <li>Initialize <code>Store</code> (ensure tables exist).</li>
+        <li>Set process priority to low (<code>SetLowPriority()</code>).</li>
+        <li>Auto-discover user profile folders via <code>TieredIndexConfig.LibraryPaths</code> if no roots are configured.</li>
+        <li>Load saved CPU cap, courtesy mode, and hidden file settings from the database.</li>
+        <li>Set up <code>FileSystemWatcher</code> instances for each watched root.</li>
+        <li>Trigger auto-scan if the database is empty (first run) or if an incomplete scan is detected (crash recovery).</li>
+        <li>Enter main loop: <code>_scanRequested.Wait()</code> then <code>RunMultiPassScanAsync()</code>.</li>
+    </ol>
+
+    <h4>5-Pass Scan Pipeline</h4>
+    <table>
+        <tr><th>Pass</th><th>Name</th><th>Description</th></tr>
+        <tr>
+            <td>1</td>
+            <td>Incremental Catalog</td>
+            <td>Parallel disk enumeration. Loads known paths+mtimes from DB, skips unchanged files (typically &lt;1% on rescan). Batched upserts (2000/batch). Prunes stale DB entries for deleted files.</td>
+        </tr>
+        <tr>
+            <td>2</td>
+            <td>Hash</td>
+            <td>Producer-consumer pipeline via <code>Channel&lt;T&gt;</code>. Parallel hash workers (adaptive concurrency based on CPU slider). Batched DB writes (200/batch). CPU governor check every 50 files. Scheduler state transitions (Running, LowImpact, CourtesyPaused, BatteryProtected).</td>
+        </tr>
+        <tr>
+            <td>3</td>
+            <td>Deep Analysis</td>
+            <td>Content analysis: FTS5 text extraction for document search, perceptual hashing for images, video frame fingerprinting via FFmpeg.</td>
+        </tr>
+        <tr>
+            <td>4</td>
+            <td>Refine</td>
+            <td>Near-duplicate grouping: clusters files by perceptual hash similarity, writes <code>near_duplicate_groups</code> and <code>near_duplicate_members</code> tables.</td>
+        </tr>
+        <tr>
+            <td>5</td>
+            <td>Block Hashing</td>
+            <td>Block-level hashing only for files with duplicate SHA-256 values. Enables containment/subset detection queries.</td>
+        </tr>
+    </table>
+
+    <h4>FileSystemWatcher Integration</h4>
+    <p>
+        <code>IndexWorker</code> maintains a <code>List&lt;FileSystemWatcher&gt;</code> with one watcher per
+        root. File change events are enqueued into a <code>ConcurrentQueue&lt;string&gt;</code> (capped at
+        100,000 entries via <code>MaxWatcherQueueSize</code>). Watcher metrics (raw events observed, queued,
+        processed, dropped) are exposed via <code>GetWatcherStatus()</code> and served at
+        <code>GET /api/watcher/status</code>.
+    </p>
+
+    <!-- 4.3 Store -->
+    <h3>4.3 Store (SQLite Persistence)</h3>
+
+    <div class="accent-left">
+        <p><strong>File:</strong> <code>DeepDupService/Store.cs</code></p>
+        <p><strong>Database:</strong> <code>deepdup.db</code> (single file, WAL mode)</p>
+        <p><strong>ORM:</strong> Dapper micro-ORM over <code>Microsoft.Data.Sqlite</code></p>
+    </div>
+
+    <p>
+        <code>Store</code> opens a new connection per operation (no connection pooling, no shared cache)
+        to avoid <code>SQLITE_LOCKED</code> table-level lock conflicts. WAL mode handles concurrent
+        readers/writers natively. A <code>busy_timeout=30000</code> PRAGMA lets writers wait up to 30
+        seconds instead of throwing <code>SQLITE_BUSY</code>.
+    </p>
+
+    <h4>Schema Tables</h4>
+    <table>
+        <tr><th>Table</th><th>Key Columns</th><th>Purpose</th></tr>
+        <tr><td><code>files</code></td><td>id, path (UNIQUE), name, size, mtime, sha256, ext</td><td>Core file index with covering indexes for duplicate queries</td></tr>
+        <tr><td><code>blocks</code></td><td>file_id, block_index, block_hash, block_size</td><td>Block-level hashes for subset/containment detection</td></tr>
+        <tr><td><code>roots</code></td><td>id, path (UNIQUE)</td><td>Watched folder roots managed at runtime</td></tr>
+        <tr><td><code>scan_runs</code></td><td>id, started_at, completed_at, files_scanned, files_hashed, errors</td><td>Scan run history and crash recovery detection</td></tr>
+        <tr><td><code>settings</code></td><td>key (PK), value</td><td>Mutable key-value settings store</td></tr>
+        <tr><td><code>folder_coverage</code></td><td>path (UNIQUE), display_name, stage, status, source, files_total, files_indexed, files_hashed, size_total_bytes, monitoring, user_disabled</td><td>Per-folder scan progress and tiered classification</td></tr>
+        <tr><td><code>near_duplicate_groups</code></td><td>id, content_type, created_utc</td><td>Near-duplicate cluster groups</td></tr>
+        <tr><td><code>near_duplicate_members</code></td><td>group_id, path, similarity</td><td>Members of near-duplicate clusters with similarity scores</td></tr>
+        <tr><td><code>perceptual_hashes</code></td><td>file_id (PK), path, phash</td><td>Perceptual hashes for image near-duplicate detection</td></tr>
+        <tr><td><code>video_frame_hashes</code></td><td>file_id, frame_index, phash</td><td>Per-frame perceptual hashes for video overlap detection</td></tr>
+        <tr><td><code>file_content</code></td><td>file_id, path, name, content (FTS5)</td><td>Full-text content search via FTS5 with Porter stemming</td></tr>
+        <tr><td><code>llm_models</code></td><td>id, name (UNIQUE), source, quantization, context_length, tier</td><td>LLM model catalog for AI routing</td></tr>
+        <tr><td><code>llm_usage</code></td><td>id, timestamp, provider, model, action, tokens_in, tokens_out, cost</td><td>AI usage tracking and cost accounting</td></tr>
+        <tr><td><code>llm_cache</code></td><td>content_hash+action (PK), result_json, expires_utc</td><td>LLM response cache to avoid repeat queries</td></tr>
+        <tr><td><code>intelligence_insights</code></td><td>id, type, target_hash, content</td><td>AI-generated insights per file/group</td></tr>
+        <tr><td><code>insights_cache</code></td><td>id (CHECK=1), data_json, file_count, dupe_groups</td><td>Cached deep-insight dashboard card (singleton row)</td></tr>
+        <tr><td><code>player_profile</code></td><td>id (CHECK=1), total_xp, level, title, current_streak, scans_completed, dupes_cleaned, space_reclaimed</td><td>Gamification player state (singleton row)</td></tr>
+        <tr><td><code>xp_log</code></td><td>id, xp_amount, action, reason, created_utc</td><td>XP gain/loss event log</td></tr>
+        <tr><td><code>achievements</code></td><td>id (TEXT PK), name, xp_reward, category, unlocked, progress, target</td><td>Achievement/badge definitions and unlock state</td></tr>
+        <tr><td><code>missions</code></td><td>id (TEXT PK), name, xp_reward, type, action_type, target_count, current_count</td><td>Daily/weekly mission objectives</td></tr>
+        <tr><td><code>ux_telemetry</code></td><td>id, kind, target, duration_ms, count, timestamp</td><td>Frontend UX telemetry events (batched)</td></tr>
+        <tr><td><code>adaptive_insights</code></td><td>id, category, title, description, auto_action, severity</td><td>AI-generated adaptive optimization insights</td></tr>
+    </table>
+
+    <h4>Key Indexes</h4>
+    <ul>
+        <li><code>idx_files_sha_cover</code> &mdash; Covering index on <code>(sha256, size, ext, path) WHERE sha256 != ''</code> to avoid full table scans for duplicate queries</li>
+        <li><code>idx_files_sha_mtime</code> &mdash; Composite index for skip-unchanged optimization in Pass 1</li>
+        <li><code>idx_blocks_hash</code> &mdash; Block hash lookups for containment/subset detection</li>
+        <li><code>idx_phash</code> &mdash; Perceptual hash lookups for near-duplicate grouping</li>
+        <li><code>idx_vfh_phash</code> &mdash; Video frame hash lookups for overlap detection</li>
+    </ul>
+
+    <!-- 4.4 CpuGovernor -->
+    <h3>4.4 CpuGovernor (CPU Throttling)</h3>
+
+    <div class="accent-left">
+        <p><strong>File:</strong> <code>DeepDupService/CpuGovernor.cs</code></p>
+        <p><strong>Design principle:</strong> "Polite Houseguest" &mdash; be invisible when the user is active.</p>
+    </div>
+
+    <p>The <code>CpuGovernor</code> implements a three-tier CPU management strategy:</p>
+
+    <table>
+        <tr><th>System State</th><th>Effective CPU Cap</th><th>Behavior</th></tr>
+        <tr><td>User idle (&ge; 120s no input)</td><td>95%</td><td>Full-speed scanning; user is away</td></tr>
+        <tr><td>Fullscreen app detected</td><td>5% (trickle)</td><td>Near-zero impact; games, presentations, video calls</td></tr>
+        <tr><td>User active (normal)</td><td>Configured cap (default 25%)</td><td>Balanced scanning; user-adjustable 5&ndash;95% slider</td></tr>
+    </table>
+
+    <p>
+        Idle detection uses <code>GetLastInputInfo</code> via P/Invoke. Fullscreen detection uses
+        native Win32 APIs. The governor is polled every 50 file hashes (not per-file) to minimize
+        overhead. Adaptive back-off uses <code>SampleMs (500ms) + overshoot * 10ms</code> delay
+        when CPU exceeds the effective cap.
+    </p>
+
+    <p>
+        Concurrency scaling maps the user's CPU slider to thread pool size:
+    </p>
+    <table>
+        <tr><th>CPU Slider</th><th>Concurrent Hash Workers</th></tr>
+        <tr><td>5&ndash;25%</td><td>2</td></tr>
+        <tr><td>26&ndash;50%</td><td>4</td></tr>
+        <tr><td>51&ndash;75%</td><td>8</td></tr>
+        <tr><td>76&ndash;95%</td><td>16</td></tr>
+    </table>
+
+    <!-- 4.5 TieredIndexConfig -->
+    <h3>4.5 TieredIndexConfig (Folder Classification)</h3>
+
+    <div class="accent-left">
+        <p><strong>File:</strong> <code>DeepDupService/JDS/Jds.Core/TieredIndexConfig.cs</code> (Jds.Core library)</p>
+    </div>
+
+    <p>
+        Folders are classified into a 4-stage priority system that determines scan order:
+    </p>
+
+    <table>
+        <tr><th>Stage</th><th>Priority</th><th>Folders</th></tr>
+        <tr><td>1</td><td>Library</td><td>User profile library paths (Documents, Pictures, Music, Videos, Downloads, Desktop) auto-discovered via <code>TieredIndexConfig.LibraryPaths</code></td></tr>
+        <tr><td>2</td><td>UserData</td><td>Other user-specific data directories</td></tr>
+        <tr><td>3</td><td>Manual</td><td>User-added folders via UI (default stage for <code>POST /api/folders/add</code>)</td></tr>
+        <tr><td>4</td><td>Other</td><td>Remaining lower-priority paths</td></tr>
+    </table>
+
+    <p>
+        The <code>ClassifyFolder(path)</code> static method returns a <code>FolderPriority</code> enum
+        used by <code>IndexWorker</code> to sort roots before scanning (<code>OrderBy(ClassifyFolder)</code>),
+        ensuring high-value user content is indexed first.
+    </p>
+
+    <!-- 4.6 Program.cs -->
+    <h3>4.6 Program.cs (API Host)</h3>
+
+    <div class="accent-left">
+        <p><strong>File:</strong> <code>DeepDupService/Program.cs</code></p>
+        <p><strong>Framework:</strong> ASP.NET Core Minimal API on Kestrel</p>
+        <p><strong>Endpoints:</strong> 60+ REST endpoints across 15 groups</p>
+    </div>
+
+    <p>
+        <code>Program.cs</code> uses top-level statements with the ASP.NET Core minimal API pattern.
+        After building the host and initializing <code>Store</code>, it maps all endpoints as inline
+        lambda handlers. The service seeds watched roots from configuration on first run via
+        <code>store.SeedRootsIfEmpty()</code>.
+    </p>
+
+    <p>Endpoint groups are detailed in <strong>Section 6 (API Architecture)</strong>.</p>
+
+    <!-- 4.7 WebUI -->
+    <h3>4.7 WebUI (React SPA)</h3>
+
+    <div class="accent-left">
+        <p><strong>Directory:</strong> <code>DeepDuplicateFinder/WebUI/</code></p>
+        <p><strong>Framework:</strong> React 18 + Vite</p>
+        <p><strong>Entry point:</strong> <code>src/main.jsx</code> &rarr; <code>src/App.jsx</code></p>
+    </div>
+
+    <h4>Dual-Mode Architecture</h4>
+    <p>
+        <code>App.jsx</code> implements a dual-mode rendering strategy based on
+        <code>isSearchMode</code>:
+    </p>
+
+    <table>
+        <tr><th>Mode</th><th>Pages</th><th>DataContext</th><th>Sidebars</th><th>Layout</th></tr>
+        <tr>
+            <td><strong>Search Mode</strong></td>
+            <td>SearchHome, SearchResults</td>
+            <td>Disabled (no polling)</td>
+            <td>None</td>
+            <td>Full-width, minimal overhead</td>
+        </tr>
+        <tr>
+            <td><strong>Dashboard Mode</strong></td>
+            <td>CommandCenter, ScanEngine, SmartCleanup, StorageTimeline, FileMonitor, SettingsPage, Achievements, DataInsights</td>
+            <td>Active (3-tier polling)</td>
+            <td>Left Sidebar + Right Sidebar</td>
+            <td>Three-panel layout</td>
+        </tr>
+    </table>
+
+    <p>
+        This separation ensures that the search experience remains fast and lightweight
+        &mdash; no background API polling occurs until the user navigates to the dashboard.
+    </p>
+
+    <h4>Code Splitting</h4>
+    <p>
+        Core dashboard pages (<code>CommandCenter</code>, <code>ScanEngine</code>,
+        <code>SettingsPage</code>) are eagerly loaded. All other pages use <code>React.lazy()</code>
+        with dynamic <code>import()</code> for code splitting:
+    </p>
+    <ul>
+        <li><code>SmartCleanup</code></li>
+        <li><code>StorageTimeline</code></li>
+        <li><code>FileMonitor</code></li>
+        <li><code>SearchResults</code></li>
+        <li><code>Achievements</code></li>
+        <li><code>DataInsights</code></li>
+    </ul>
+
+    <h4>Page Navigation</h4>
+    <p>
+        Navigation is managed via <code>useState('search-home')</code> with a 150ms opacity
+        transition between pages. The <code>Sidebar</code> component defines three navigation sections:
+        SEARCH, DASHBOARD (Coverage &amp; Status, Duplicate Intelligence, Smart Cleanup,
+        Storage &amp; Drives), and SYSTEM (File Monitor, Settings).
+    </p>
+
+    <h4>Splash Screen</h4>
+    <p>
+        A one-time-per-session splash screen (<code>SplashScreen.jsx</code>) is shown on first load,
+        tracked via <code>sessionStorage('deepsearch-splash-seen')</code>.
+    </p>
+
+    <!-- 4.8 WinUI 3 App -->
+    <h3>4.8 WinUI 3 Desktop Client</h3>
+
+    <div class="accent-left">
+        <p><strong>Project:</strong> <code>DeepDuplicateFinder/DeepDuplicateFinder.csproj</code></p>
+        <p><strong>Key files:</strong> <code>App.xaml.cs</code>, <code>MainWindow.xaml.cs</code>, <code>SearchOverlayWindow.xaml.cs</code>, <code>ServiceClient.cs</code></p>
+    </div>
+
+    <h4>App.xaml.cs &mdash; Application Lifecycle</h4>
+    <ul>
+        <li><strong>Single-instance enforcement</strong> via a named global mutex (<code>Global\DeepSearch_SingleInstance</code>). If another instance is running, the app exits immediately.</li>
+        <li><strong>Background mode</strong> (<code>--background</code> flag): Window is created but not activated, allowing background startup from Windows login without showing a window.</li>
+        <li><strong>First-run detection</strong> via <code>HKCU\SOFTWARE\DeepSearch\FirstRunComplete</code> registry key.</li>
+        <li><strong>Startup registration</strong>: On first run, registers <code>DeepSearch</code> in <code>HKCU\...\Run</code> with the <code>--background</code> flag. Subsequent launches query the backend <code>GET /api/settings/startup</code> to honor user preference.</li>
+        <li><strong>Crash logging</strong>: Unhandled exceptions are caught and written to <code>crash.log</code>.</li>
+    </ul>
+
+    <h4>MainWindow.xaml.cs &mdash; Desktop Shell</h4>
+    <p>
+        The main window uses extensive P/Invoke declarations for native Win32 integration:
+    </p>
+    <ul>
+        <li><strong>Global hotkey</strong>: <code>RegisterHotKey()</code> / <code>UnregisterHotKey()</code> for <code>Ctrl+Shift+Space</code> (ID <code>0x1001</code>, modifiers <code>MOD_CONTROL | MOD_SHIFT</code>, VK <code>VK_SPACE</code>).</li>
+        <li><strong>System tray</strong>: <code>Shell_NotifyIcon()</code>, <code>CreatePopupMenu()</code>, <code>AppendMenu()</code>, <code>TrackPopupMenu()</code> for tray icon and context menu.</li>
+        <li><strong>Window subclassing</strong>: <code>SetWindowLongPtr()</code> to intercept <code>WM_HOTKEY</code> messages via a custom <code>WndProcDelegate</code>.</li>
+    </ul>
+    <p>
+        When <code>Ctrl+Shift+Space</code> is pressed, the hotkey handler dispatches
+        <code>ToggleSearchOverlay()</code> on the UI thread to show/hide the search overlay.
+    </p>
+
+    <h4>SearchOverlayWindow.xaml.cs &mdash; Quick Search</h4>
+    <p>
+        A lightweight modal overlay window with a search box and results list. Communicates with the
+        service via its own <code>ServiceClient</code> instance. Supports keyboard navigation (Arrow
+        keys, Enter to open, Escape to dismiss) and debounced search queries.
+    </p>
+
+    <h4>ServiceClient.cs &mdash; HTTP Client Wrapper</h4>
+    <p>
+        A typed HTTP client wrapper pointing at <code>http://127.0.0.1:5178</code> with a 60-second
+        timeout. Uses <code>System.Net.Http.Json</code> for serialization with camelCase naming
+        policy. Provides typed methods: <code>GetProgressAsync()</code>, <code>GetStatsAsync()</code>,
+        <code>GetExactDupesAsync()</code>, <code>DeleteDuplicatesAsync()</code>, etc. Errors are
+        surfaced via an <code>OnError</code> event.
+    </p>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>5. Data Architecture</h2>
+    <!-- ================================================================ -->
+
+    <h3>5.1 SQLite Configuration</h3>
+    <table>
+        <tr><th>PRAGMA</th><th>Value</th><th>Rationale</th></tr>
+        <tr><td><code>journal_mode</code></td><td>WAL</td><td>Concurrent readers/writers without shared cache locks</td></tr>
+        <tr><td><code>synchronous</code></td><td>NORMAL</td><td>Balanced durability vs. write performance</td></tr>
+        <tr><td><code>busy_timeout</code></td><td>30000 (30s)</td><td>Writers wait instead of throwing SQLITE_BUSY</td></tr>
+    </table>
+
+    <p>
+        Each <code>Store</code> method opens a fresh <code>SqliteConnection</code> (no pooling, no
+        <code>Cache=Shared</code>) to prevent <code>SQLITE_LOCKED (Error 6)</code> table-level locks
+        that <code>busy_timeout</code> cannot resolve.
+    </p>
+
+    <h3>5.2 Data Flow Diagram</h3>
+
+    <pre>
+ File System                IndexWorker                 Store (SQLite)             API Layer
+ -----------                -----------                 --------------             ---------
+                            Pass 1: Catalog
+ EnumerateFiles() --------> Batch collect (2000) -----> Upsert into `files` -----> GET /api/stats
+                            Skip if mtime unchanged     DELETE stale entries
+                            Track dirs visited
+
+                            Pass 2: Hash
+ FileStream.Read() -------> SHA-256 compute ----------> UpsertHashBatch() -------> GET /api/dupes/exact
+                            via Channel&lt;T&gt; pipeline     UPDATE files.sha256
+
+                            Pass 3: Deep
+ Extract text/images -----> ContentAnalyzer -----------> INSERT file_content -----> GET /api/search
+                            Perceptual hash             INSERT perceptual_hashes   GET /api/dupes/near
+                            Video fingerprint           INSERT video_frame_hashes  GET /api/dupes/video-overlaps
+
+                            Pass 4: Refine
+                            NearDuplicateDetector ----> INSERT near_duplicate_*     GET /api/dupes/near
+
+                            Pass 5: Blocks
+                            Block hashing (dupes) ----> INSERT blocks              GET /api/dupes/contains
+
+ FileSystemWatcher -------> ConcurrentQueue&lt;string&gt; --> ProcessQueueAsync() -----> GET /api/watcher/status
+                            (max 100K entries)          Upsert changed files
+    </pre>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>6. API Architecture</h2>
+    <!-- ================================================================ -->
+
+    <p>
+        All endpoints are prefixed with <code>/api/</code> and use JSON request/response bodies.
+        The API is defined as inline minimal API handlers in <code>Program.cs</code>.
+    </p>
+
+    <h3>6.1 Endpoint Groups</h3>
+
+    <table>
+        <tr><th>Group</th><th>Endpoints</th><th>Methods</th><th>Description</th></tr>
+        <tr><td>Health</td><td><code>/api/health</code></td><td>GET</td><td>Returns <code>{ ok: true, version: "2.0.0" }</code></td></tr>
+        <tr><td>Diagnostics</td><td><code>/api/diagnostics</code>, <code>/api/diagnostics/estimate</code></td><td>GET</td><td>Service uptime, memory, thread pool, DB size, throughput</td></tr>
+        <tr><td>Progress</td><td><code>/api/progress</code></td><td>GET</td><td>Live scan state: phase, files scanned/hashed, CPU%, scheduler state, courtesy mode status</td></tr>
+        <tr><td>Stats</td><td><code>/api/stats</code>, <code>/api/stats/types</code></td><td>GET</td><td>Aggregate statistics and file type breakdown</td></tr>
+        <tr><td>Duplicates</td><td><code>/api/dupes/exact</code>, <code>/api/dupes/exact/{sha256}</code>, <code>/api/dupes/contains</code>, <code>/api/dupes/near</code>, <code>/api/dupes/folders</code>, <code>/api/dupes/video-overlaps</code>, <code>/api/dupes/delete-selected</code></td><td>GET, POST</td><td>Exact, near, containment, folder-level, and video overlap duplicate queries; bulk delete</td></tr>
+        <tr><td>Search</td><td><code>/api/search</code>, <code>/api/search/history</code></td><td>GET</td><td>Power operator search, natural language intent parsing, FTS5 text search</td></tr>
+        <tr><td>Scan Control</td><td><code>/api/scan/start</code>, <code>/api/scan/stop</code>, <code>/api/scan/prune</code>, <code>/api/scan/history</code></td><td>POST, GET</td><td>Start/stop scans, prune stale entries, scan run history</td></tr>
+        <tr><td>Folders</td><td><code>/api/folders</code>, <code>/api/folders/add</code>, <code>/api/folders/remove</code></td><td>GET, POST</td><td>CRUD for watched root folders</td></tr>
+        <tr><td>Coverage</td><td><code>/api/coverage</code>, <code>/api/coverage/summary</code>, <code>/api/coverage/defer</code>, <code>/api/coverage/exclude</code>, <code>/api/coverage/include</code></td><td>GET, POST</td><td>Per-folder scan coverage tracking, defer/exclude/include management</td></tr>
+        <tr><td>Settings</td><td><code>/api/settings</code>, <code>/api/settings/cpu</code>, <code>/api/settings/delete-mode</code>, <code>/api/settings/courtesy</code>, <code>/api/settings/hidden-files</code>, <code>/api/settings/startup</code></td><td>GET, POST</td><td>CPU cap, delete mode (recycle/permanent), courtesy mode config, hidden files policy, Windows startup</td></tr>
+        <tr><td>Intelligence</td><td><code>/api/intelligence/status</code>, <code>/api/intelligence/mode</code>, <code>/api/intelligence/models</code>, <code>/api/intelligence/model</code>, <code>/api/intelligence/explain-duplicates</code>, <code>/api/intelligence/query</code>, <code>/api/intelligence/recommendations</code>, <code>/api/intelligence/deep-insights</code>, <code>/api/intelligence/delete-preflight</code></td><td>GET, POST</td><td>AI model management, duplicate explanation, natural language queries, recommendations, deep insights, delete safety preflight</td></tr>
+        <tr><td>Gamification</td><td><code>/api/gamification/profile</code>, <code>/api/gamification/achievements</code>, <code>/api/gamification/missions</code>, <code>/api/gamification/feed</code>, <code>/api/gamification/event</code></td><td>GET, POST</td><td>Player profile, achievements, missions, XP feed, event posting</td></tr>
+        <tr><td>Privacy</td><td><code>/api/privacy/status</code>, <code>/api/privacy/lock</code>, <code>/api/privacy/unlock</code>, <code>/api/privacy/set-pin</code>, <code>/api/privacy/settings</code></td><td>GET, POST</td><td>App lock/unlock with PIN, privacy settings</td></tr>
+        <tr><td>Adaptive</td><td><code>/api/adaptive/insights</code>, <code>/api/adaptive/summary</code>, <code>/api/adaptive/tune-state</code>, <code>/api/adaptive/analyze</code>, <code>/api/adaptive/history</code></td><td>GET, POST</td><td>Adaptive AI insights, auto-tune state, UX analysis</td></tr>
+        <tr><td>Content</td><td><code>/api/content/categories</code>, <code>/api/content/by-category</code></td><td>GET</td><td>Content categorization and per-category file listing</td></tr>
+        <tr><td>Misc</td><td><code>/api/file/preview</code>, <code>/api/watcher/status</code>, <code>/api/smart-folders</code>, <code>/api/alerts</code>, <code>/api/storage/status</code>, <code>/api/cloud/status</code>, <code>/api/tags</code>, <code>/api/export/duplicates</code>, <code>/api/indexing/config</code>, <code>/api/archive/inspect</code>, <code>/api/profiles</code>, <code>/api/telemetry</code>, <code>/api/files/delete</code></td><td>GET, POST</td><td>File preview, watcher metrics, storage status, export, telemetry, profiles, file deletion</td></tr>
+    </table>
+
+    <h3>6.2 API Patterns</h3>
+    <ul>
+        <li><strong>Caching:</strong> Expensive queries (<code>/api/dupes/exact</code>, <code>/api/dupes/folders</code>, <code>/api/dupes/video-overlaps</code>) use in-memory caches with TTLs of 2&ndash;5 minutes.</li>
+        <li><strong>Input validation:</strong> All POST endpoints validate request bodies with try/catch deserialization, returning <code>400 Bad Request</code> with <code>{ error: "..." }</code> on failure.</li>
+        <li><strong>Path validation:</strong> <code>/api/folders/add</code> validates that the directory exists on disk via <code>Directory.Exists()</code>.</li>
+        <li><strong>Error sanitization:</strong> Internal errors return generic messages; stack traces are not exposed to clients.</li>
+    </ul>
+
+    <h3>6.3 Search Architecture</h3>
+    <p>
+        The <code>GET /api/search</code> endpoint implements a three-stage search pipeline:
+    </p>
+    <ol>
+        <li><strong>Power operators</strong> (<code>PowerSearchParser</code>): Parses inline operators like <code>size:&gt;10MB</code>, <code>ext:.pdf</code>, <code>type:video</code> from the query string and converts them to structured filter queries.</li>
+        <li><strong>Natural language intent</strong> (<code>NaturalLanguageSearchParser</code>): Converts natural language queries like "all video files more than 1 GB" into structured filters before falling through to text search.</li>
+        <li><strong>FTS5 text search</strong> (<code>Store.SearchByName</code>): Name/path LIKE matching combined with FTS5 full-text content search using Porter stemming tokenizer.</li>
+    </ol>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>7. Communication Architecture</h2>
+    <!-- ================================================================ -->
+
+    <h3>7.1 Service &harr; WebUI</h3>
+    <p>
+        The WebUI is a React SPA built by Vite. In production, the compiled static files are served
+        directly by the Kestrel host. The SPA's <code>api.js</code> module uses relative paths
+        (<code>/api/...</code>) for all API calls, making the same-origin serving seamless. In
+        development, Vite's dev server proxies API requests to <code>http://127.0.0.1:5178</code>.
+    </p>
+
+    <h3>7.2 Service &harr; WinUI 3 Client</h3>
+    <p>
+        <code>ServiceClient.cs</code> wraps an <code>HttpClient</code> targeting
+        <code>http://127.0.0.1:5178</code>. It provides typed async methods for each API endpoint group.
+        Health checks (<code>IsHealthyAsync()</code>) poll <code>GET /api/health</code>. Errors are
+        communicated via the <code>OnError</code> event rather than throwing exceptions, allowing the
+        UI to degrade gracefully when the service is unavailable.
+    </p>
+
+    <h3>7.3 Real-Time File Monitoring</h3>
+    <pre>
+ NTFS Events              IndexWorker                           Store
+ -----------              -----------                           -----
+ File created  ---------> FileSystemWatcher.Changed
+ File modified             |
+ File renamed              +--> Increment _rawEventsObserved
+ File deleted              |
+                           +--> Check MaxWatcherQueueSize (100K)
+                           |     |
+                           |     +-- Under limit: Enqueue path, increment _eventsQueued
+                           |     +-- Over limit:  Increment _eventsDropped
+                           |
+                           +--> ProcessQueueAsync() (between scans)
+                                  |
+                                  +--> Dequeue path
+                                  +--> Re-index file (upsert/delete)
+                                  +--> Increment _eventsProcessed
+    </pre>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>8. State Management</h2>
+    <!-- ================================================================ -->
+
+    <h3>8.1 SchedulerState Machine (9 States)</h3>
+
+    <p>
+        The <code>SchedulerState</code> enum in <code>IndexWorker.cs</code> defines 9 states for the
+        scan orchestrator:
+    </p>
+
+    <table>
+        <tr><th>State</th><th>Description</th><th>Transitions To</th></tr>
+        <tr><td><code>Idle</code></td><td>No scan in progress, watchers may be active</td><td>Running (on scan request)</td></tr>
+        <tr><td><code>Running</code></td><td>Active scanning at configured CPU cap</td><td>LowImpact, CourtesyPaused, BatteryProtected, Paused, Deferred, Error, Monitoring</td></tr>
+        <tr><td><code>LowImpact</code></td><td>User is active (not idle), scanning at reduced rate</td><td>Running (user becomes idle), CourtesyPaused (fullscreen detected)</td></tr>
+        <tr><td><code>CourtesyPaused</code></td><td>Fullscreen app detected (game, video call, presentation); scanning at trickle (5%)</td><td>Running, LowImpact (fullscreen exits)</td></tr>
+        <tr><td><code>BatteryProtected</code></td><td>System on battery power; scanning paused with 5-second delays</td><td>Running (AC power restored)</td></tr>
+        <tr><td><code>Paused</code></td><td>User explicitly stopped the scan via <code>POST /api/scan/stop</code></td><td>Running (on new scan request)</td></tr>
+        <tr><td><code>Deferred</code></td><td>Outside scheduled scan hours; re-checks every 60 seconds</td><td>Running (within scan window)</td></tr>
+        <tr><td><code>Monitoring</code></td><td>Scan complete; FileSystemWatchers actively monitoring for changes</td><td>Running (on new scan request or watcher event triggers re-scan)</td></tr>
+        <tr><td><code>Error</code></td><td>Scan encountered a fatal error</td><td>Running (on new scan request)</td></tr>
+    </table>
+
+    <h4>State Transition Diagram</h4>
+    <pre>
+                     scan request
+            +------------ Idle ----------------+
+            |                                  |
+            v                                  |
+          Running -----> Monitoring -----------+
+            |    \         (scan complete)
+            |     \
+            |      +---> Paused (user stop)
+            |      |
+            |      +---> Deferred (outside hours)
+            |
+            +---> LowImpact (user active)
+            |       |
+            |       +---> CourtesyPaused (fullscreen)
+            |
+            +---> BatteryProtected (on battery)
+            |
+            +---> Error (fatal)
+    </pre>
+
+    <h3>8.2 WebUI DataContext Polling Tiers</h3>
+
+    <div class="accent-left">
+        <p><strong>File:</strong> <code>DeepDuplicateFinder/WebUI/src/DataContext.jsx</code></p>
+    </div>
+
+    <p>
+        <code>DataProvider</code> implements visibility-aware polling that pauses entirely when the
+        browser tab is hidden (via the <code>visibilitychange</code> event):
+    </p>
+
+    <table>
+        <tr><th>Tier</th><th>Interval</th><th>Data Polled</th></tr>
+        <tr><td>Fast</td><td>3 seconds</td><td>progress, stats, settings, folders, profile, aiStatus, diagnostics</td></tr>
+        <tr><td>Medium</td><td>15 seconds</td><td>smartFolders, alerts, storageStatus, cloudStatus, contentCategories, folderCoverage, coverageSummary</td></tr>
+        <tr><td>Slow</td><td>30 seconds</td><td>recommendations, deepInsights, achievements, missions, xpFeed, scanHistory, fileTypes, autoTune</td></tr>
+        <tr><td>Lazy</td><td>On-demand only</td><td>searchHistory, indexingConfig, archive inspection, file tags, export, diagnostics estimate</td></tr>
+    </table>
+
+    <p>
+        Each tier uses a separate <code>setInterval</code> tracked by a <code>useRef</code>
+        (<code>fastRef</code>, <code>mediumRef</code>, <code>slowRef</code>). The
+        <code>connected</code> state is derived from the success/failure of the fast poll's health
+        check.
+    </p>
+
+    <h3>8.3 WinUI Overlay Lifecycle</h3>
+
+    <pre>
+ Ctrl+Shift+Space pressed
+     |
+     v
+ WM_HOTKEY received by subclassed WndProc
+     |
+     v
+ DispatcherQueue.TryEnqueue(() => ToggleSearchOverlay())
+     |
+     +---> If overlay hidden: Create/Show SearchOverlayWindow
+     +---> If overlay visible: Hide SearchOverlayWindow
+     |
+     v
+ SearchOverlayWindow:
+   - Debounced search via ServiceClient (GET /api/search)
+   - Arrow keys: navigate results
+   - Enter: open selected file
+   - Escape: hide overlay
+    </pre>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>9. Security Architecture</h2>
+    <!-- ================================================================ -->
+
+    <h3>9.1 Network Security</h3>
+    <ul>
+        <li><strong>Localhost binding:</strong> The service binds exclusively to <code>http://127.0.0.1:5178</code> &mdash; no external network exposure.</li>
+        <li><strong>No TLS:</strong> Communication is over plaintext HTTP on the loopback interface, which is acceptable for local-only traffic.</li>
+    </ul>
+
+    <h3>9.2 Path Traversal Protection</h3>
+    <ul>
+        <li><strong>Folder validation:</strong> <code>POST /api/folders/add</code> validates that the path exists via <code>Directory.Exists()</code> before adding it as a watched root.</li>
+        <li><strong>File preview:</strong> <code>GET /api/file/preview</code> serves files only within watched roots, preventing arbitrary file access.</li>
+        <li><strong>Delete validation:</strong> <code>POST /api/dupes/delete-selected</code> validates that <code>keepPath</code> is not in the <code>deletePaths</code> list.</li>
+    </ul>
+
+    <h3>9.3 Privacy PIN</h3>
+    <p>
+        The <code>PrivacyManager</code> (Jds.Core) provides an application-level lock mechanism:
+    </p>
+    <ul>
+        <li><code>POST /api/privacy/set-pin</code> &mdash; Set or change the privacy PIN.</li>
+        <li><code>POST /api/privacy/lock</code> &mdash; Lock the application.</li>
+        <li><code>POST /api/privacy/unlock</code> &mdash; Unlock with the correct PIN.</li>
+        <li><code>GET /api/privacy/status</code> &mdash; Check lock state.</li>
+    </ul>
+
+    <h3>9.4 Error Sanitization</h3>
+    <ul>
+        <li>All POST endpoints wrap JSON deserialization in try/catch, returning generic <code>{ error: "Invalid request body" }</code> without stack traces.</li>
+        <li>File deletion failures return <code>{ path, error: "Delete operation failed" }</code> without exposing internal error details.</li>
+        <li>The <code>ServiceClient</code> in the WinUI client catches all exceptions and surfaces them via a string-based <code>OnError</code> event.</li>
+    </ul>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>10. Deployment Architecture</h2>
+    <!-- ================================================================ -->
+
+    <h3>10.1 Component Deployment</h3>
+
+    <table>
+        <tr><th>Component</th><th>Deployment Model</th><th>Notes</th></tr>
+        <tr><td>DeepDupService</td><td>.NET 8 Worker Service / Windows Service</td><td>Hosted via <code>UseWindowsService()</code>; can also run as a console process. Binds to port 5178.</td></tr>
+        <tr><td>WebUI (React SPA)</td><td>Static files served by Kestrel</td><td>Built by Vite, output served from the service's static files middleware.</td></tr>
+        <tr><td>WinUI 3 Client</td><td>Unpackaged WinUI 3 application</td><td>No MSIX packaging; runs as a standard Win32 executable with WinUI 3 runtime.</td></tr>
+        <tr><td>SQLite Database</td><td>Single-file persistence</td><td><code>deepdup.db</code> stored in <code>AppContext.BaseDirectory</code> or <code>jds_config/</code> subdirectory.</td></tr>
+    </table>
+
+    <h3>10.2 Windows Startup Integration</h3>
+
+    <pre>
+ First Launch:
+   App.xaml.cs detects IsFirstRun
+     |
+     v
+   Writes HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\DeepSearch
+     = "&lt;exePath&gt;" --background
+     |
+     v
+   Writes HKCU\SOFTWARE\DeepSearch\FirstRunComplete = "true"
+
+ Subsequent Launches:
+   App.xaml.cs queries GET /api/settings/startup
+     |
+     +---> enabled=true:  Ensure registry entry exists
+     +---> enabled=false: Remove registry entry
+    </pre>
+
+    <h3>10.3 Port and Binding</h3>
+    <table>
+        <tr><th>Service</th><th>Protocol</th><th>Address</th><th>Port</th></tr>
+        <tr><td>DeepDupService API</td><td>HTTP</td><td>127.0.0.1</td><td>5178</td></tr>
+        <tr><td>Ollama (optional AI)</td><td>HTTP</td><td>localhost</td><td>11434 (configurable)</td></tr>
+    </table>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>11. Technology Stack</h2>
+    <!-- ================================================================ -->
+
+    <table>
+        <tr><th>Layer</th><th>Technology</th><th>Version / Detail</th></tr>
+        <tr><td>Runtime</td><td>.NET</td><td>8.0 (LTS)</td></tr>
+        <tr><td>Web Framework</td><td>ASP.NET Core Minimal API</td><td>Kestrel server</td></tr>
+        <tr><td>Service Hosting</td><td>Microsoft.Extensions.Hosting.WindowsServices</td><td>8.0.0</td></tr>
+        <tr><td>Database</td><td>SQLite (WAL mode)</td><td>via SQLitePCLRaw.bundle_e_sqlite3 3.0.1</td></tr>
+        <tr><td>ORM</td><td>Dapper</td><td>2.1.35</td></tr>
+        <tr><td>SQLite Driver</td><td>Microsoft.Data.Sqlite.Core</td><td>9.0.9</td></tr>
+        <tr><td>Document Extraction</td><td>PdfPig</td><td>0.1.13</td></tr>
+        <tr><td>Full-Text Search</td><td>SQLite FTS5</td><td>Porter stemming + unicode61 tokenizer</td></tr>
+        <tr><td>Frontend Framework</td><td>React</td><td>18.x</td></tr>
+        <tr><td>Build Tool</td><td>Vite</td><td>SPA bundler</td></tr>
+        <tr><td>UI Icons</td><td>Lucide React</td><td>Icon library</td></tr>
+        <tr><td>Desktop Client</td><td>WinUI 3</td><td>Windows App SDK (unpackaged)</td></tr>
+        <tr><td>AI Integration</td><td>Ollama (local) / Cloud LLM</td><td>LLMRouter with health monitoring</td></tr>
+        <tr><td>Video Analysis</td><td>FFmpeg (optional)</td><td>Video frame fingerprinting</td></tr>
+        <tr><td>Platform</td><td>Windows 10/11</td><td>x64, NTFS file system</td></tr>
+    </table>
+
+    <hr>
+
+    <!-- ================================================================ -->
+    <h2>12. Non-Functional Architecture</h2>
+    <!-- ================================================================ -->
+
+    <h3>12.1 Performance</h3>
+    <table>
+        <tr><th>Aspect</th><th>Design Decision</th></tr>
+        <tr><td>Incremental scanning</td><td>Pass 1 loads known paths+mtimes from DB and skips unchanged files (typically &lt;1% on rescan)</td></tr>
+        <tr><td>Batched DB writes</td><td>Catalog: 2000/batch. Hash: 200/batch. Minimizes SQLite write transactions.</td></tr>
+        <tr><td>Producer-consumer hashing</td><td><code>Channel&lt;T&gt;</code> (bounded at 2000) decouples parallel hash workers from a single DB writer consumer</td></tr>
+        <tr><td>Adaptive concurrency</td><td>I/O concurrency scaled to <code>Environment.ProcessorCount</code>, clamped by user CPU slider</td></tr>
+        <tr><td>Covering indexes</td><td><code>idx_files_sha_cover</code> avoids full table scans for the primary duplicate query</td></tr>
+        <tr><td>Response caching</td><td>In-memory caches with 2&ndash;5 minute TTLs for expensive duplicate queries</td></tr>
+        <tr><td>Code splitting</td><td>React.lazy() for 6 dashboard pages reduces initial bundle size</td></tr>
+        <tr><td>Polling optimization</td><td>3-tier polling with visibility awareness; no polling when tab is hidden or in search mode</td></tr>
+    </table>
+
+    <h3>12.2 Scalability</h3>
+    <table>
+        <tr><th>Aspect</th><th>Design Decision</th></tr>
+        <tr><td>File count</td><td>Tested with <code>GetUnhashedFiles(500_000)</code> limit per batch; covering indexes ensure sub-second duplicate queries</td></tr>
+        <tr><td>Watcher queue</td><td>Bounded at 100,000 entries with drop tracking (<code>_eventsDropped</code>) to prevent unbounded memory growth</td></tr>
+        <tr><td>Duplicate queries</td><td>Temp table approach for batch SHA-256 lookups (500-group limit) instead of massive IN clauses</td></tr>
+        <tr><td>Scan history</td><td>Limited to 100 records per query (<code>Math.Clamp(limit, 1, 100)</code>)</td></tr>
+    </table>
+
+    <h3>12.3 Reliability</h3>
+    <table>
+        <tr><th>Aspect</th><th>Design Decision</th></tr>
+        <tr><td>Crash recovery</td><td><code>IndexWorker</code> detects incomplete <code>scan_runs</code> (started but never completed) and auto-resumes</td></tr>
+        <tr><td>Single instance</td><td>Global mutex (<code>Global\DeepSearch_SingleInstance</code>) prevents duplicate processes</td></tr>
+        <tr><td>Graceful degradation</td><td>WinUI <code>ServiceClient</code> catches all HTTP errors; UI remains functional when service is unavailable</td></tr>
+        <tr><td>Crash logging</td><td><code>App.xaml.cs</code> catches unhandled exceptions and writes to <code>crash.log</code></td></tr>
+        <tr><td>SQLite resilience</td><td>WAL mode + 30s busy timeout + per-operation connections prevent lock contention</td></tr>
+        <tr><td>Process priority</td><td><code>SetLowPriority()</code> on startup ensures the scanner does not compete with foreground applications</td></tr>
+        <tr><td>Linked cancellation</td><td>Scan operations use <code>CancellationTokenSource.CreateLinkedTokenSource()</code> to respect both service shutdown and user stop requests</td></tr>
+    </table>
+
+    <hr>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>&copy; 2026 Jaitra Labs. All rights reserved.</p>
+    </div>
+
+</div>
+</body>
+</html>

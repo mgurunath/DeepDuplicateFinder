@@ -53,6 +53,14 @@ app.UseCors(policy => policy
     .AllowAnyMethod()
     .AllowAnyHeader());
 
+// DS-API-009: API version header for contract stability
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-API-Version"] = "1.0";
+    context.Response.Headers["X-Service"] = "DeepSearch";
+    await next();
+});
+
 var store = app.Services.GetRequiredService<Store>();
 var sig = app.Services.GetRequiredService<SystemSignals>();
 var cpuGov = app.Services.GetRequiredService<CpuGovernor>();
@@ -180,6 +188,7 @@ app.MapGet("/api/progress", () =>
         cpuPercent = CpuGovernor.GetCpuPercent(),
         startedAt = sig.StartedAt,
         completedAt = sig.CompletedAt,
+        schedulerState = indexWorker?.CurrentSchedulerState.ToString() ?? "Idle",
         // Courtesy Mode info
         courtesy = new
         {
@@ -191,7 +200,8 @@ app.MapGet("/api/progress", () =>
             courtesy.IdleThreshold,
             courtesy.IsUserIdle,
             courtesy.FullscreenDetected
-        }
+        },
+        diskPressure = store.GetDiskSpaceForDb()
     });
 });
 
@@ -315,7 +325,9 @@ app.MapGet("/api/dupes/video-overlaps", async () =>
 
 app.MapPost("/api/dupes/delete-selected", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<DeleteSelectedRequest>();
+    DeleteSelectedRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<DeleteSelectedRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body?.DeletePaths == null || body.DeletePaths.Count == 0)
         return Results.BadRequest(new { error = "deletePaths required" });
 
@@ -327,11 +339,15 @@ app.MapPost("/api/dupes/delete-selected", async (HttpContext ctx) =>
     var deleted = new List<string>();
     var failed = new List<object>();
 
-    foreach (var path in body.DeletePaths)
+    foreach (var dp in body.DeletePaths)
     {
-        var (ok, err) = await store.DeleteFilePhysical(path, useRecycle);
-        if (ok) deleted.Add(path);
-        else failed.Add(new { path, error = err });
+        var (ok, err) = await store.DeleteFilePhysical(dp, useRecycle);
+        if (ok) deleted.Add(dp);
+        else
+        {
+            Console.Error.WriteLine($"[delete-selected] Failed to delete {dp}: {err}");
+            failed.Add(new { path = dp, error = "Delete operation failed" });
+        }
     }
 
     return Results.Ok(new { deleted, failed });
@@ -396,9 +412,10 @@ app.MapPost("/api/scan/start", async (HttpContext ctx) =>
     ScanOptions? options = null;
     try
     {
-        options = await ctx.Request.ReadFromJsonAsync<ScanOptions>();
+        if (ctx.Request.ContentLength > 0)
+            options = await ctx.Request.ReadFromJsonAsync<ScanOptions>();
     }
-    catch { /* no body is fine, use defaults */ }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
 
     if (indexWorker != null)
     {
@@ -437,26 +454,78 @@ app.MapGet("/api/folders", async () => Results.Ok(await store.GetRoots()));
 
 app.MapPost("/api/folders/add", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<FolderRequest>();
+    FolderRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<FolderRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Path))
         return Results.BadRequest(new { error = "path required" });
     if (!Directory.Exists(body.Path))
         return Results.BadRequest(new { error = "directory does not exist" });
 
     await store.AddRoot(body.Path);
+    var displayName = Path.GetFileName(body.Path.TrimEnd(Path.DirectorySeparatorChar));
+    if (string.IsNullOrEmpty(displayName)) displayName = body.Path;
+    await store.UpsertFolderCoverage(body.Path, displayName, 3, "manual");
     indexWorker?.UpdateRoots(await store.GetRoots());
     return Results.Ok(new { added = true, path = body.Path });
 });
 
 app.MapPost("/api/folders/remove", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<FolderRequest>();
+    FolderRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<FolderRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Path))
         return Results.BadRequest(new { error = "path required" });
 
     await store.RemoveRoot(body.Path);
+    await store.SetFolderUserDisabled(body.Path, true);
     indexWorker?.UpdateRoots(await store.GetRoots());
     return Results.Ok(new { removed = true, path = body.Path });
+});
+
+// ============================================================
+// FOLDER COVERAGE
+// ============================================================
+
+app.MapGet("/api/coverage", async () =>
+    Results.Ok(await store.GetFolderCoverage()));
+
+app.MapGet("/api/coverage/summary", async () =>
+    Results.Ok(await store.GetCoverageSummary()));
+
+app.MapPost("/api/coverage/defer", async (HttpContext ctx) =>
+{
+    FolderRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<FolderRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
+    if (string.IsNullOrWhiteSpace(body?.Path))
+        return Results.BadRequest(new { error = "path required" });
+    await store.UpdateFolderStatus(body.Path, "deferred");
+    return Results.Ok(new { deferred = true, path = body.Path });
+});
+
+app.MapPost("/api/coverage/exclude", async (HttpContext ctx) =>
+{
+    FolderRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<FolderRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
+    if (string.IsNullOrWhiteSpace(body?.Path))
+        return Results.BadRequest(new { error = "path required" });
+    await store.SetFolderUserDisabled(body.Path, true);
+    return Results.Ok(new { excluded = true, path = body.Path });
+});
+
+app.MapPost("/api/coverage/include", async (HttpContext ctx) =>
+{
+    FolderRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<FolderRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
+    if (string.IsNullOrWhiteSpace(body?.Path))
+        return Results.BadRequest(new { error = "path required" });
+    await store.SetFolderUserDisabled(body.Path, false);
+    await store.UpdateFolderStatus(body.Path, "pending");
+    return Results.Ok(new { included = true, path = body.Path });
 });
 
 // ============================================================
@@ -489,7 +558,9 @@ app.MapGet("/api/settings", async (IOptions<ServiceConfig> opts) =>
 
 app.MapPost("/api/settings/cpu", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<CpuCapRequest>();
+    CpuCapRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<CpuCapRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body == null || body.MaxPercent < 5 || body.MaxPercent > 95)
         return Results.BadRequest(new { error = "maxPercent must be 5-95" });
 
@@ -500,7 +571,9 @@ app.MapPost("/api/settings/cpu", async (HttpContext ctx) =>
 
 app.MapPost("/api/settings/delete-mode", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<DeleteModeRequest>();
+    DeleteModeRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<DeleteModeRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     var mode = body?.Mode?.ToLower() == "permanent" ? "permanent" : "recycle";
     await store.SetSetting("deleteMode", mode);
     return Results.Ok(new { deleteMode = mode });
@@ -509,7 +582,9 @@ app.MapPost("/api/settings/delete-mode", async (HttpContext ctx) =>
 // POST /api/settings/courtesy — Enable/disable Courtesy Mode
 app.MapPost("/api/settings/courtesy", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<CourtesyModeRequest>();
+    CourtesyModeRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<CourtesyModeRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body == null) return Results.BadRequest(new { error = "body required" });
 
     if (body.Enabled.HasValue)
@@ -547,7 +622,9 @@ app.MapGet("/api/settings/courtesy", async () =>
 // POST /api/settings/hidden-files — Set hidden files policy
 app.MapPost("/api/settings/hidden-files", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<HiddenFilesRequest>();
+    HiddenFilesRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<HiddenFilesRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body == null) return Results.BadRequest(new { error = "body required" });
 
     await store.SetSetting("includeHiddenFiles", body.Include ? "true" : "false");
@@ -561,13 +638,20 @@ app.MapPost("/api/settings/hidden-files", async (HttpContext ctx) =>
 
 app.MapPost("/api/files/delete", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<FolderRequest>();
+    FolderRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<FolderRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Path))
         return Results.BadRequest(new { error = "path required" });
 
     var useRecycle = await store.GetSetting("deleteMode") != "permanent";
     var (deleted, error) = await store.DeleteFilePhysical(body.Path, useRecycle);
-    return Results.Ok(new { deleted, error, path = body.Path });
+    if (!deleted && error != null)
+    {
+        Console.Error.WriteLine($"[files/delete] Failed to delete {body.Path}: {error}");
+        return Results.Json(new { deleted = false, error = "Delete operation failed" }, statusCode: 500);
+    }
+    return Results.Ok(new { deleted, error = (string?)null, path = body.Path });
 });
 
 // ============================================================
@@ -599,7 +683,9 @@ app.MapGet("/api/intelligence/status", async () =>
 
 app.MapPost("/api/intelligence/mode", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<IntelligenceModeRequest>();
+    IntelligenceModeRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<IntelligenceModeRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body == null || !Enum.TryParse<IntelligenceMode>(body.Mode, true, out var mode))
         return Results.BadRequest(new { error = "Invalid mode. Use: LocalOnly, LocalPreferred, CloudPreferred, CloudOnly" });
 
@@ -616,7 +702,9 @@ app.MapGet("/api/intelligence/models", async () =>
 
 app.MapPost("/api/intelligence/model", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<ModelSelectRequest>();
+    ModelSelectRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<ModelSelectRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Name))
         return Results.BadRequest(new { error = "name required" });
 
@@ -631,7 +719,9 @@ app.MapPost("/api/intelligence/model", async (HttpContext ctx) =>
 
 app.MapPost("/api/intelligence/explain-duplicates", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<ExplainRequest>();
+    ExplainRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<ExplainRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Sha256))
         return Results.BadRequest(new { error = "sha256 required" });
 
@@ -706,7 +796,9 @@ app.MapPost("/api/intelligence/explain-duplicates", async (HttpContext ctx) =>
 
 app.MapPost("/api/intelligence/query", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<NLQueryRequest>();
+    NLQueryRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<NLQueryRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Query))
         return Results.BadRequest(new { error = "query required" });
 
@@ -787,8 +879,15 @@ app.MapPost("/api/intelligence/query", async (HttpContext ctx) =>
 
 // ---- Cleanup Recommendations ----
 
+List<CleanupRecommendation>? _recsCache = null;
+DateTime _recsCacheTime = DateTime.MinValue;
+
 app.MapGet("/api/intelligence/recommendations", async () =>
 {
+    // Fast path: in-memory cache (3 min)
+    if (_recsCache != null && (DateTime.UtcNow - _recsCacheTime).TotalMinutes < 3)
+        return Results.Ok(_recsCache);
+
     // Deterministic pattern detection first
     var stats = await store.Stats();
     var dupes = await store.QueryExactDuplicateGroups(2);
@@ -809,7 +908,7 @@ app.MapGet("/api/intelligence/recommendations", async () =>
         });
     }
 
-    // Try LLM-enhanced recommendations if available
+    // Try LLM-enhanced recommendations if available (8s timeout to prevent hanging)
     if (await router.IsAnyProviderAvailableAsync())
     {
         var context = JsonSerializer.Serialize(new { stats, dupeGroups = dupeList.Count, typeStats });
@@ -819,19 +918,24 @@ app.MapGet("/api/intelligence/recommendations", async () =>
             Context: {{context}}
             """;
 
-        var response = await router.GenerateAsync(
-            new LLMRequest(prompt, "You provide file cleanup recommendations as JSON arrays.", MaxTokens: 512, JsonMode: true),
-            LLMAction.Recommend);
-
         try
         {
-            var llmRecs = JsonSerializer.Deserialize<List<CleanupRecommendation>>(response.Text,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (llmRecs != null) recommendations.AddRange(llmRecs);
+            var llmTask = router.GenerateAsync(
+                new LLMRequest(prompt, "You provide file cleanup recommendations as JSON arrays.", MaxTokens: 512, JsonMode: true),
+                LLMAction.Recommend);
+            var completed = await Task.WhenAny(llmTask, Task.Delay(4_000));
+            if (completed == llmTask && llmTask.IsCompletedSuccessfully)
+            {
+                var llmRecs = JsonSerializer.Deserialize<List<CleanupRecommendation>>(llmTask.Result.Text,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (llmRecs != null) recommendations.AddRange(llmRecs);
+            }
         }
-        catch { }
+        catch { } // LLM timeout or error — return deterministic recommendations only
     }
 
+    _recsCache = recommendations;
+    _recsCacheTime = DateTime.UtcNow;
     return Results.Ok(recommendations);
 });
 
@@ -1063,7 +1167,7 @@ app.MapGet("/api/intelligence/deep-insights", async () =>
         });
     }
 
-    // Optional LLM enhancement — 10s timeout, only polish top 3 descriptions
+    // Optional LLM enhancement — 8s timeout, only polish top 3 descriptions
     if (cards.Count > 0)
     {
         try
@@ -1081,7 +1185,7 @@ app.MapGet("/api/intelligence/deep-insights", async () =>
                 var llmTask = router.GenerateAsync(
                     new LLMRequest(prompt, "You rewrite technical descriptions into user-friendly, actionable text. Keep all paths and numbers intact. Return only a JSON array of strings.", MaxTokens: 512, JsonMode: true),
                     LLMAction.Recommend);
-                var completed = await Task.WhenAny(llmTask, Task.Delay(10_000));
+                var completed = await Task.WhenAny(llmTask, Task.Delay(4_000));
                 if (completed == llmTask && llmTask.IsCompletedSuccessfully)
                 {
                     var enhanced = JsonSerializer.Deserialize<List<string>>(llmTask.Result.Text);
@@ -1113,7 +1217,9 @@ app.MapGet("/api/intelligence/deep-insights", async () =>
 
 app.MapPost("/api/intelligence/delete-preflight", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<DeletePreflightRequest>();
+    DeletePreflightRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<DeletePreflightRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body?.Paths == null || body.Paths.Count == 0)
         return Results.BadRequest(new { error = "paths required" });
 
@@ -1274,7 +1380,9 @@ app.MapGet("/api/gamification/feed", async () =>
 // POST /api/gamification/event — Record a gamification event (scan, cleanup, search, etc.)
 app.MapPost("/api/gamification/event", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<GamificationEventRequest>();
+    GamificationEventRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<GamificationEventRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body == null || string.IsNullOrWhiteSpace(body.Action))
         return Results.BadRequest(new { error = "action required" });
 
@@ -1398,7 +1506,9 @@ app.MapPost("/api/privacy/lock", () =>
 // POST /api/privacy/unlock — Unlock with PIN
 app.MapPost("/api/privacy/unlock", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<PinRequest>();
+    PinRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<PinRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Pin))
         return Results.BadRequest(new { error = "pin required" });
 
@@ -1411,7 +1521,9 @@ app.MapPost("/api/privacy/unlock", async (HttpContext ctx) =>
 // POST /api/privacy/set-pin — Set or change the privacy PIN
 app.MapPost("/api/privacy/set-pin", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<PinRequest>();
+    PinRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<PinRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Pin))
         return Results.BadRequest(new { error = "pin required (4+ digits)" });
 
@@ -1422,7 +1534,9 @@ app.MapPost("/api/privacy/set-pin", async (HttpContext ctx) =>
 // POST /api/privacy/settings — Update stealth mode and auto-lock timeout
 app.MapPost("/api/privacy/settings", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<PrivacySettingsRequest>();
+    PrivacySettingsRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<PrivacySettingsRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (body == null) return Results.BadRequest(new { error = "body required" });
 
     if (body.StealthMode.HasValue) privacy.IsStealthMode = body.StealthMode.Value;
@@ -1453,7 +1567,9 @@ app.MapGet("/api/profiles", () =>
 // POST /api/profiles/switch — Switch active profile
 app.MapPost("/api/profiles/switch", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<ProfileSwitchRequest>();
+    ProfileSwitchRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<ProfileSwitchRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.ProfileId))
         return Results.BadRequest(new { error = "profileId required" });
 
@@ -1466,7 +1582,9 @@ app.MapPost("/api/profiles/switch", async (HttpContext ctx) =>
 // POST /api/profiles/create — Create a custom profile
 app.MapPost("/api/profiles/create", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<ProfileCreateRequest>();
+    ProfileCreateRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<ProfileCreateRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.Name))
         return Results.BadRequest(new { error = "name required" });
 
@@ -1477,7 +1595,9 @@ app.MapPost("/api/profiles/create", async (HttpContext ctx) =>
 // POST /api/profiles/delete — Delete a custom profile
 app.MapPost("/api/profiles/delete", async (HttpContext ctx) =>
 {
-    var body = await ctx.Request.ReadFromJsonAsync<ProfileSwitchRequest>();
+    ProfileSwitchRequest? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<ProfileSwitchRequest>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (string.IsNullOrWhiteSpace(body?.ProfileId))
         return Results.BadRequest(new { error = "profileId required" });
 
@@ -1494,7 +1614,9 @@ app.MapPost("/api/profiles/delete", async (HttpContext ctx) =>
 // POST /api/telemetry — receive UX telemetry events from frontend
 app.MapPost("/api/telemetry", async (HttpContext ctx) =>
 {
-    var events = await ctx.Request.ReadFromJsonAsync<List<TelemetryEventDto>>();
+    List<TelemetryEventDto>? events;
+    try { events = await ctx.Request.ReadFromJsonAsync<List<TelemetryEventDto>>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
     if (events == null || events.Count == 0)
         return Results.BadRequest(new { error = "No events provided" });
 
@@ -1546,6 +1668,251 @@ app.MapGet("/api/adaptive/history", async (int? limit) =>
 {
     var rows = await store.GetRecentAdaptiveInsights(limit ?? 20);
     return Results.Ok(rows);
+});
+
+// ============================================================
+// FILE PREVIEW
+// ============================================================
+
+app.MapGet("/api/file/preview", async (string path) =>
+{
+    // Security: canonicalize and verify path is within watched folders
+    if (string.IsNullOrWhiteSpace(path))
+        return Results.BadRequest("Path is required");
+
+    var canonical = Path.GetFullPath(path);
+
+    // Get watched folders to verify path is within them
+    var folders = await store.GetRoots();
+    var isAllowed = folders.Any(f => canonical.StartsWith(Path.GetFullPath(f), StringComparison.OrdinalIgnoreCase));
+    if (!isAllowed)
+        return Results.Forbid();
+
+    if (!File.Exists(canonical))
+        return Results.NotFound();
+
+    var info = new FileInfo(canonical);
+    var ext = info.Extension.ToLowerInvariant();
+    var imageExts = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".ico" };
+    var textExts = new[] { ".txt", ".md", ".csv", ".json", ".xml", ".html", ".css", ".js", ".jsx", ".ts", ".tsx", ".py", ".cs", ".java", ".go", ".rs", ".rb", ".php", ".sh", ".bat", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".log" };
+
+    if (imageExts.Contains(ext) && info.Length <= 5_000_000)
+    {
+        var bytes = await File.ReadAllBytesAsync(canonical);
+        var base64 = Convert.ToBase64String(bytes);
+        var mime = ext switch { ".jpg" or ".jpeg" => "image/jpeg", ".png" => "image/png", ".gif" => "image/gif", ".bmp" => "image/bmp", ".webp" => "image/webp", ".svg" => "image/svg+xml", _ => "application/octet-stream" };
+        return Results.Ok(new { type = "image", content = base64, mimeType = mime, size = info.Length, modified = info.LastWriteTimeUtc });
+    }
+
+    if (textExts.Contains(ext) && info.Length <= 500_000)
+    {
+        var text = await File.ReadAllTextAsync(canonical);
+        return Results.Ok(new { type = "text", content = text, mimeType = "text/plain", size = info.Length, modified = info.LastWriteTimeUtc });
+    }
+
+    // For other files, return metadata only
+    return Results.Ok(new { type = "binary", content = (string?)null, mimeType = "application/octet-stream", size = info.Length, modified = info.LastWriteTimeUtc });
+});
+
+// ============================================================
+// WATCHER STATUS
+// ============================================================
+
+app.MapGet("/api/watcher/status", () =>
+{
+    if (indexWorker == null)
+        return Results.Ok(new { isWatching = false });
+    var status = indexWorker.GetWatcherStatus();
+    return Results.Ok(status);
+});
+
+// ============================================================
+// INDEX INTEGRITY & DIAGNOSTICS (Fortune-10 QA)
+// ============================================================
+
+app.MapGet("/api/diagnostics/integrity", async () =>
+{
+    return Results.Ok(await store.ValidateIndexIntegrity());
+});
+
+app.MapGet("/api/diagnostics/verify-hashes", async (int? sample) =>
+{
+    var sampleSize = Math.Min(Math.Max(sample ?? 100, 10), 1000);
+    return Results.Ok(await store.VerifyHashSample(sampleSize));
+});
+
+app.MapPost("/api/diagnostics/clean-orphans", async () =>
+{
+    var removed = await store.CleanOrphanRecords();
+    return Results.Ok(new { cleaned = removed, message = $"Removed {removed} orphan records" });
+});
+
+app.MapGet("/api/diagnostics/db-health", async () =>
+{
+    return Results.Ok(await store.CheckDatabaseHealth());
+});
+
+app.MapGet("/api/diagnostics/disk-space", () =>
+{
+    return Results.Ok(store.GetDiskSpaceForDb());
+});
+
+app.MapGet("/api/diagnostics/timestamp-health", async () =>
+{
+    return Results.Ok(await store.GetTimestampHealth());
+});
+
+app.MapGet("/api/search/ranked", async (string? q, int? limit) =>
+{
+    if (string.IsNullOrWhiteSpace(q)) return Results.BadRequest(new { error = "query required" });
+    var maxResults = Math.Min(Math.Max(limit ?? 200, 10), 1000);
+    return Results.Ok(await store.SearchWithRanking(q, maxResults));
+});
+
+app.MapGet("/api/version", () => Results.Ok(new {
+    version = "1.0.0",
+    apiVersion = "1.0",
+    service = "DeepSearch",
+    copyright = "2026 JaitraLabs",
+    license = "Apache-2.0"
+}));
+
+// ============================================================
+// STUB ENDPOINTS (frontend-expected, returning defaults)
+// ============================================================
+
+app.MapGet("/api/smart-folders", () => Results.Ok(Array.Empty<object>()));
+
+app.MapGet("/api/alerts", () => Results.Ok(Array.Empty<object>()));
+
+app.MapPost("/api/alerts/read", async (HttpContext ctx) =>
+{
+    try { var body = await ctx.Request.ReadFromJsonAsync<JsonElement>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
+    return Results.Ok(new { success = true });
+});
+
+app.MapGet("/api/storage/status", () =>
+{
+    try
+    {
+        var drive = new DriveInfo(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) ?? "C:\\");
+        return Results.Ok(new
+        {
+            totalBytes = drive.TotalSize,
+            usedBytes = drive.TotalSize - drive.AvailableFreeSpace,
+            freeBytes = drive.AvailableFreeSpace,
+            driveType = drive.DriveType.ToString()
+        });
+    }
+    catch { return Results.Ok(new { totalBytes = 0L, usedBytes = 0L, freeBytes = 0L, driveType = "Unknown" }); }
+});
+
+List<object>? _categoriesCache = null;
+DateTime _categoriesCacheTime = DateTime.MinValue;
+
+app.MapGet("/api/content/categories", async () =>
+{
+    // In-memory cache (5 min) — avoids expensive aggregation on large file tables
+    if (_categoriesCache != null && (DateTime.UtcNow - _categoriesCacheTime).TotalMinutes < 5)
+        return Results.Ok(_categoriesCache);
+
+    try
+    {
+        var types = await store.GetFileTypeCategoryStats();
+        var categories = new[] { "Documents", "Images", "Videos", "Audio", "Archives", "Other" };
+        var result = categories.Select(cat => new { category = cat, count = 0L, totalSize = 0L }).ToList();
+        // Map file types to categories
+        foreach (dynamic ft in types)
+        {
+            var ext = ((string)(ft.ext ?? "")).ToLower();
+            var catName = ext switch
+            {
+                ".pdf" or ".docx" or ".doc" or ".xlsx" or ".xls" or ".pptx" or ".txt" or ".rtf" or ".csv" => "Documents",
+                ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".svg" or ".webp" or ".tiff" => "Images",
+                ".mp4" or ".avi" or ".mkv" or ".mov" or ".wmv" or ".flv" or ".webm" => "Videos",
+                ".mp3" or ".wav" or ".flac" or ".aac" or ".ogg" or ".wma" => "Audio",
+                ".zip" or ".rar" or ".7z" or ".tar" or ".gz" or ".bz2" => "Archives",
+                _ => "Other"
+            };
+            var match = result.FirstOrDefault(r => r.category == catName);
+            if (match != null)
+            {
+                var idx = result.IndexOf(match);
+                result[idx] = new { category = catName, count = match.count + (long)ft.total, totalSize = match.totalSize + (long)ft.totalSize };
+            }
+        }
+        _categoriesCache = result.Cast<object>().ToList();
+        _categoriesCacheTime = DateTime.UtcNow;
+        return Results.Ok(result);
+    }
+    catch { return Results.Ok(Array.Empty<object>()); }
+});
+
+app.MapGet("/api/content/by-category", (string? category) =>
+    Results.Ok(Array.Empty<object>()));
+
+app.MapGet("/api/cloud/status", () =>
+    Results.Ok(new { connected = false, provider = "none", message = "Cloud sync not configured" }));
+
+app.MapGet("/api/tags", (string? path) =>
+    Results.Ok(Array.Empty<object>()));
+
+app.MapGet("/api/search/history", (int? limit) =>
+    Results.Ok(Array.Empty<object>()));
+
+app.MapGet("/api/diagnostics/estimate", () =>
+    Results.Ok(new { estimatedTimeMinutes = 0, estimatedFiles = 0 }));
+
+app.MapGet("/api/export/duplicates", async (string? format) =>
+{
+    try
+    {
+        var dupes = await store.QueryExactDuplicateGroups(2);
+        if (format == "csv")
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("SHA256,Count,Size,Extension,WastedBytes,Paths");
+            foreach (dynamic g in dupes)
+            {
+                var paths = string.Join("; ", (List<string>)g.paths);
+                sb.AppendLine($"{g.sha256},{g.count},{g.sizeBytes},{g.ext},{g.wastedBytes},\"{paths}\"");
+            }
+            return Results.Text(sb.ToString(), "text/csv");
+        }
+        return Results.Ok(dupes);
+    }
+    catch { return Results.Ok(Array.Empty<object>()); }
+});
+
+app.MapGet("/api/indexing/config", () =>
+    Results.Ok(new { mode = "auto", enabled = true, tieredIndexing = true }));
+
+app.MapGet("/api/archive/inspect", async (string? path) =>
+{
+    if (string.IsNullOrWhiteSpace(path))
+        return Results.BadRequest(new { error = "path required" });
+    return Results.Ok(new { path, entries = Array.Empty<object>(), supported = false });
+});
+
+// ============================================================
+// STARTUP SETTINGS
+// ============================================================
+
+app.MapGet("/api/settings/startup", async () =>
+{
+    var enabled = await store.GetSetting("startOnLogin") ?? "true";
+    return Results.Ok(new { enabled = enabled == "true" });
+});
+
+app.MapPost("/api/settings/startup", async (HttpContext ctx) =>
+{
+    JsonElement? body;
+    try { body = await ctx.Request.ReadFromJsonAsync<JsonElement>(); }
+    catch { return Results.BadRequest(new { error = "Invalid request body" }); }
+    var enabled = body?.GetProperty("enabled").GetBoolean() ?? true;
+    await store.SetSetting("startOnLogin", enabled ? "true" : "false");
+    return Results.Ok(new { enabled });
 });
 
 // ============================================================

@@ -520,7 +520,23 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition x:Name="PreviewColumn" Width="0"/>
                     </Grid.ColumnDefinitions>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Hotkey registration warning banner -->
+                    <InfoBar x:Name="HotkeyInfoBar"
+                             Title="Hotkey Unavailable"
+                             Message="Global hotkey Ctrl+Shift+Space could not be registered. It may be in use by another app."
+                             Severity="Warning"
+                             IsOpen="False"
+                             IsClosable="True"
+                             VerticalAlignment="Top"
+                             HorizontalAlignment="Stretch"
+                             Margin="0,0,0,0" />
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Padding="24,18" Spacing="16">
 
                         <!-- ===== COMMAND CENTER: AI Waveform + Title ===== -->
@@ -1725,7 +1741,7 @@
                 </ScrollViewer>
 
                 <!-- ===== PREVIEW PANEL ===== -->
-                <Border x:Name="PreviewPanel" Grid.Column="1" Background="{StaticResource Surface}"
+                <Border x:Name="PreviewPanel" Grid.Column="1" Grid.Row="1" Background="{StaticResource Surface}"
                         BorderBrush="{StaticResource Divider}" BorderThickness="1,0,0,0"
                         Visibility="Collapsed">
                     <Grid>
